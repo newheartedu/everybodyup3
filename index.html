@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Everybody up 3</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            color: #1e293b;
+            padding: 1rem;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            padding: 1rem;
+        }
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .card-shadow:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        .word-token {
+            cursor: pointer;
+            user-select: none;
+            transition: transform 0.2s;
+            touch-action: manipulation;
+            font-size: 1.25rem;
+            padding: 0.5rem 1rem;
+        }
+        .word-token:hover {
+            transform: translateY(-2px);
+        }
+        .word-card {
+            background-color: #fff;
+            border: 2px solid #a3b8e7;
+            border-radius: 1rem;
+            padding: 1rem;
+            text-align: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .word-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 12px rgba(0,0,0,0.1);
+        }
+        #rearranged-word {
+            min-height: 4rem;
+        }
+        .match-card {
+            border-radius: 1rem;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.2s, opacity 0.3s;
+        }
+        .match-card:hover {
+            transform: scale(1.02);
+        }
+        .match-selected {
+            border: 3px solid #fb923c;
+            box-shadow: 0 0 15px rgba(251, 146, 60, 0.5);
+        }
+        .pokeball-icon {
+            width: 30px;
+            height: 30px;
+        }
+        .modal {
+            display: none; /* Hidden by default */
+            position: fixed;
+            z-index: 100;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.5);
+            -webkit-backdrop-filter: blur(5px);
+            backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 5% auto;
+            padding: 2rem;
+            border-radius: 1rem;
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+            animation: fadeIn 0.3s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .pokemon-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            background-color: #f9fafb;
+            border-radius: 1rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            transition: transform 0.2s;
+        }
+        .pokemon-card:hover {
+            transform: scale(1.05);
+        }
+        .pokemon-img {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+        }
+        #new-pokemon-display .pokemon-img {
+             width: 150px;
+             height: 150px;
+        }
+        .pronounce-btn {
+            background-color: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .pronounce-btn:hover {
+            background-color: #357ABD;
+        }
+        .pronounce-btn-slow {
+            background-color: #f5a623;
+        }
+        .pronounce-btn-slow:hover {
+            background-color: #f39c12;
+        }
+        .mic-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background-color: #ef4444;
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: background-color 0.3s, box-shadow 0.3s;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        .mic-btn:hover {
+            background-color: #dc2626;
+        }
+        .mic-btn.is-listening {
+            background-color: #22c55e;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { box-shadow: 0 0 0 20px rgba(34, 197, 94, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-700 min-h-screen">
+    <!-- 主容器 -->
+    <div class="container my-8">
+        
+        <!-- 標題、分數和排行榜 -->
+        <header class="py-4 md:py-8">
+            <div class="flex flex-col md:flex-row justify-between items-center mb-4">
+                <!-- 標題與副標題 -->
+                <div class="text-center md:text-left mb-4 md:mb-0">
+                    <h1 class="text-4xl md:text-5xl font-bold text-blue-600 mb-2">Everybody up 3</h1>
+                    <p class="text-lg text-gray-500">讓我們一起用遊戲學英文！</p>
+                </div>
+                
+                <!-- 分數與排行榜按鈕 -->
+                <div class="flex items-center space-x-4">
+                    <div class="text-lg font-bold bg-white px-4 py-2 rounded-lg shadow">
+                        總分: <span id="total-score" class="text-orange-500">0</span>
+                    </div>
+                    <button id="my-pokemon-btn" class="px-4 py-2 rounded-full bg-red-500 text-white font-bold">我的寶可夢 (<span id="pokemon-count">0</span>)</button>
+                    <button id="leaderboard-btn" class="px-4 py-2 rounded-full bg-yellow-500 text-white font-bold">排行榜</button>
+                </div>
+            </div>
+            
+            <!-- 寶可夢球進度與收服條件 -->
+            <div class="text-center">
+                <div class="flex items-center justify-center space-x-4 text-xl">
+                    <span>單元進度球：</span>
+                    <div id="pokeball-container" class="flex items-center space-x-1"></div>
+                </div>
+                <div id="pokemon-reward-area" class="mt-2 text-xl font-bold text-red-500"></div>
+                <p id="pokemon-catch-condition" class="text-center text-gray-600 mt-1 font-semibold">每獲得 50 分，就有機會收服一隻新寶可夢！</p>
+            </div>
+        </header>
+
+        <!-- 導覽列與單元選擇 -->
+        <nav class="flex flex-col md:flex-row justify-center items-center space-y-4 md:space-y-0 md:space-x-4 mb-4 md:mb-8">
+            <div class="flex items-center space-x-2">
+                <label for="unit-select" class="text-lg font-bold">選擇單元:</label>
+                <select id="unit-select" class="px-3 py-2 rounded-lg border border-gray-300">
+                    <option value="u1">Unit 1</option>
+                    <option value="u2">Unit 2</option>
+                    <option value="u3">Unit 3</option>
+                    <option value="u4">Unit 4</option>
+                    <option value="u5">Unit 5</option>
+                    <option value="u6">Unit 6</option>
+                    <option value="u7">Unit 7</option>
+                    <option value="u8">Unit 8</option>
+                    <option value="u9">Unit 9</option>
+                    <option value="u10">Unit 10</option>
+                </select>
+                <button id="select-words-btn" class="px-4 py-2 rounded-full bg-gray-700 text-white font-bold">選擇單字</button>
+            </div>
+            <div class="flex flex-wrap justify-center space-x-2 md:space-x-4">
+                <button id="btn-words-list" class="px-4 py-2 my-1 rounded-full bg-blue-600 text-white font-bold btn-game">單字卡</button>
+                <button id="btn-game-word-match" class="px-4 py-2 my-1 rounded-full bg-teal-600 text-white font-bold btn-game">單字配對</button>
+                <button id="btn-game-word-fill" class="px-4 py-2 my-1 rounded-full bg-indigo-600 text-white font-bold btn-game">單字填空</button>
+                <button id="btn-game2" class="px-4 py-2 my-1 rounded-full bg-green-600 text-white font-bold btn-game">單字重組</button>
+                <button id="btn-game-spelling" class="px-4 py-2 my-1 rounded-full bg-orange-600 text-white font-bold btn-game">單字拼寫</button>
+                <button id="btn-game4" class="px-4 py-2 my-1 rounded-full bg-purple-600 text-white font-bold btn-game">句子配對</button>
+                <button id="btn-game5" class="px-4 py-2 my-1 rounded-full bg-pink-600 text-white font-bold btn-game">句子重組</button>
+                <button id="btn-game6" class="px-4 py-2 my-1 rounded-full bg-red-600 text-white font-bold btn-game">快問快答</button>
+                <button id="btn-game-speak-word" class="px-4 py-2 my-1 rounded-full bg-cyan-600 text-white font-bold btn-game">AI口說(單字)</button>
+                <button id="btn-game-speak-sentence" class="px-4 py-2 my-1 rounded-full bg-sky-600 text-white font-bold btn-game">AI口說(句子)</button>
+                <button id="generate-worksheet-btn" class="px-4 py-2 my-1 rounded-full bg-fuchsia-600 text-white font-bold">生成考卷</button>
+            </div>
+        </nav>
+
+        <!-- 遊戲區域 -->
+        <main id="game-area" class="p-4 md:p-6 bg-gray-50 rounded-2xl card-shadow min-h-[50vh] flex flex-col justify-center items-center text-center">
+            <p class="text-center text-md md:text-xl text-gray-400">請從上方選擇一個單元和遊戲開始！</p>
+        </main>
+        
+        <!-- 各種訊息提示 -->
+        <div id="feedback-message" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-green-500 text-white rounded-full shadow-lg hidden"></div>
+        <div id="error-message" class="fixed bottom-4 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-red-500 text-white rounded-full shadow-lg hidden">答錯了! 請再試一次。</div>
+        <div id="pokeball-message" class="fixed bottom-16 left-1/2 transform -translate-x-1/2 px-6 py-3 bg-blue-500 text-white rounded-full shadow-lg hidden">恭喜你收集到一顆單元進度球！</div>
+
+    </div>
+
+    <!-- Modals -->
+    <div id="leaderboard-modal" class="modal">
+        <div class="modal-content">
+            <h2 class="text-3xl font-bold mb-6 text-yellow-600">🏆 排行榜 🏆</h2>
+            <div id="leaderboard-list" class="space-y-2 text-left"></div>
+            <button id="close-leaderboard-btn" class="mt-6 px-6 py-2 rounded-full bg-gray-500 text-white font-bold">關閉</button>
+        </div>
+    </div>
+
+    <div id="my-pokemon-modal" class="modal">
+        <div class="modal-content">
+            <h2 class="text-3xl font-bold mb-6 text-red-600">🐾 我的寶可夢 🐾</h2>
+            <div id="my-pokemon-list" class="grid grid-cols-3 md:grid-cols-4 gap-4 max-h-64 overflow-y-auto p-2 bg-gray-100 rounded-lg"></div>
+            <button id="close-pokemon-btn" class="mt-6 px-6 py-2 rounded-full bg-gray-500 text-white font-bold">關閉</button>
+        </div>
+    </div>
+    
+    <div id="new-pokemon-modal" class="modal">
+        <div class="modal-content">
+            <h2 class="text-3xl font-bold mb-4 text-blue-600">太棒了！</h2>
+            <p class="text-xl mb-4">你收服了一隻新的寶可夢！</p>
+            <div id="new-pokemon-display" class="pokemon-card bg-blue-100 py-6">
+                <!-- 新寶可夢內容 -->
+            </div>
+            <button id="close-new-pokemon-btn" class="mt-6 px-6 py-2 rounded-full bg-blue-500 text-white font-bold">繼續遊戲</button>
+        </div>
+    </div>
+
+    <div id="word-selection-modal" class="modal">
+        <div class="modal-content">
+            <h2 class="text-3xl font-bold mb-4 text-gray-700">選擇練習單字</h2>
+            <p id="word-selection-unit" class="text-lg mb-4 font-bold"></p>
+            <div class="flex justify-center space-x-4 mb-4">
+                <button id="select-all-words-btn" class="px-4 py-2 rounded-full bg-blue-500 text-white font-bold">全選</button>
+                <button id="deselect-all-words-btn" class="px-4 py-2 rounded-full bg-yellow-500 text-white font-bold">取消全選</button>
+            </div>
+            <div id="word-checkbox-list" class="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-60 overflow-y-auto text-left border p-4 rounded-lg bg-gray-50">
+                <!-- Checkboxes will be inserted here by JS -->
+            </div>
+            <button id="save-word-selection-btn" class="mt-6 px-8 py-3 rounded-full bg-green-600 text-white font-bold text-lg">確認</button>
+        </div>
+    </div>
+    
+    <div id="worksheet-modal" class="modal">
+        <div class="modal-content">
+            <h2 class="text-3xl font-bold mb-4 text-gray-700">生成 A4 考卷</h2>
+            <p id="worksheet-unit-info" class="text-lg mb-4 font-bold"></p>
+            
+            <h3 class="text-xl font-bold text-gray-600 mb-2">1. 選擇要測驗的單字</h3>
+            <div class="flex justify-center space-x-4 mb-2">
+                <button id="ws-select-all-words-btn" class="px-3 py-1 rounded-full bg-blue-500 text-white text-sm">全選</button>
+                <button id="ws-deselect-all-words-btn" class="px-3 py-1 rounded-full bg-yellow-500 text-white text-sm">取消全選</button>
+            </div>
+            <div id="worksheet-word-list" class="grid grid-cols-2 md:grid-cols-3 gap-2 max-h-40 overflow-y-auto text-left border p-3 rounded-lg bg-gray-50 mb-6">
+                <!-- Word checkboxes will be generated here by JS -->
+            </div>
+    
+            <h3 class="text-xl font-bold text-gray-600 mb-2">2. 選擇題型</h3>
+            <div class="space-y-3 text-left w-fit mx-auto mb-6">
+                <label class="flex items-center space-x-3 text-lg cursor-pointer"><input type="checkbox" id="ws-type-en-zh" class="form-checkbox h-5 w-5 rounded text-blue-600 focus:ring-blue-500" checked><span>英翻中 (寫出中文)</span></label>
+                <label class="flex items-center space-x-3 text-lg cursor-pointer"><input type="checkbox" id="ws-type-zh-en" class="form-checkbox h-5 w-5 rounded text-blue-600 focus:ring-blue-500" checked><span>中翻英 (寫出英文)</span></label>
+                <label class="flex items-center space-x-3 text-lg cursor-pointer"><input type="checkbox" id="ws-type-mcq" class="form-checkbox h-5 w-5 rounded text-blue-600 focus:ring-blue-500" checked><span>文意字彙選擇 (4選1)</span></label>
+                <label class="flex items-center space-x-3 text-lg cursor-pointer"><input type="checkbox" id="ws-type-scramble" class="form-checkbox h-5 w-5 rounded text-blue-600 focus:ring-blue-500" checked><span>句子重組</span></label>
+            </div>
+            <div class="flex justify-center space-x-4">
+                <button id="generate-and-print-btn" class="px-8 py-3 rounded-full bg-green-600 text-white font-bold text-lg">生成考卷</button>
+                <button id="close-worksheet-modal-btn" class="px-6 py-2 rounded-full bg-gray-500 text-white font-bold">關閉</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Firebase SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, collection, query, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- 全域變數 ---
+        let db, auth, userId, userName;
+        let totalScore = 0;
+        let collectedPokemon = [];
+        const scorePerCorrect = 10;
+        const scoreForNewPokemon = 50; // 每50分獲得一隻
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const leaderboardCollectionPath = `/artifacts/${appId}/public/data/leaderboard`;
+
+        // --- Firebase 初始化與認證 ---
+        async function initFirebase() {
+            try {
+                const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                userId = auth.currentUser.uid;
+                await loadUserData();
+
+            } catch (error) {
+                console.error("Firebase 初始化失敗:", error);
+            }
+        }
+        
+        // --- 使用者與分數處理 ---
+        async function loadUserData() {
+            const userDocRef = doc(db, leaderboardCollectionPath, userId);
+            const userDocSnap = await getDoc(userDocRef);
+
+            if (userDocSnap.exists()) {
+                const data = userDocSnap.data();
+                userName = data.name || `玩家${userId.substring(0, 6)}`;
+                totalScore = data.score || 0;
+                collectedPokemon = data.collectedPokemon || [];
+            } else {
+                // 新的匿名使用者，建立預設資料
+                userName = `玩家${userId.substring(0, 6)}`;
+                totalScore = 0;
+                collectedPokemon = [];
+                await saveUserData(); // 儲存這個新使用者
+            }
+            updateUIDisplays();
+        }
+
+        async function saveUserData() {
+            if (!db || !userId || !userName) return;
+            const userDocRef = doc(db, leaderboardCollectionPath, userId);
+            try {
+                await setDoc(userDocRef, { 
+                    name: userName, 
+                    score: totalScore,
+                    collectedPokemon: collectedPokemon
+                }, { merge: true });
+            } catch (error)
+            {
+                console.error("儲存使用者資料失敗:", error);
+            }
+        }
+
+        function updateUIDisplays() {
+            document.getElementById('total-score').textContent = totalScore;
+            document.getElementById('pokemon-count').textContent = collectedPokemon.length;
+        }
+
+        window.handleCorrectAnswer = (points = scorePerCorrect) => {
+            const oldScore = totalScore;
+            totalScore += points;
+            
+            if (Math.floor(oldScore / scoreForNewPokemon) < Math.floor(totalScore / scoreForNewPokemon)) {
+                grantPokemonReward();
+            }
+
+            updateUIDisplays();
+            saveUserData();
+        };
+
+        // --- 排行榜處理 ---
+        async function showLeaderboard() {
+            if (!db) return;
+            const leaderboardList = document.getElementById('leaderboard-list');
+            leaderboardList.innerHTML = '<p>讀取中...</p>';
+            document.getElementById('leaderboard-modal').style.display = 'block';
+
+            try {
+                const q = query(collection(db, leaderboardCollectionPath));
+                const querySnapshot = await getDocs(q);
+                
+                const scores = [];
+                querySnapshot.forEach((doc) => { scores.push(doc.data()); });
+                scores.sort((a, b) => (b.score || 0) - (a.score || 0));
+                
+                leaderboardList.innerHTML = '';
+                if (scores.length === 0) {
+                    leaderboardList.innerHTML = '<p>目前沒有紀錄。</p>';
+                    return;
+                }
+
+                scores.slice(0, 10).forEach((data, index) => {
+                    const rank = index + 1;
+                    const rankEmoji = ["🥇", "🥈", "🥉"][rank - 1] || `${rank}.`;
+                    const item = document.createElement('div');
+                    item.className = 'flex items-center justify-between p-2 rounded-lg';
+                    item.innerHTML = `
+                        <span class="font-bold text-lg w-12">${rankEmoji}</span>
+                        <span class="flex-1">${data.name || '匿名玩家'}</span>
+                        <span class="font-bold text-orange-500">${data.score || 0}分</span>
+                    `;
+                    leaderboardList.appendChild(item);
+                });
+
+            } catch (error) {
+                console.error("讀取排行榜失敗:", error);
+                leaderboardList.innerHTML = '<p>讀取排行榜失敗。</p>';
+            }
+        }
+        
+        // --- 寶可夢獎勵機制 ---
+        const POKEMON_LIST = [
+            { name: '妙蛙種子', imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png' },
+            { name: '小火龍', imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/4.png' },
+            { name: '傑尼龜', imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/7.png' },
+            { name: '皮卡丘', imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png' },
+            { name: '胖丁', imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/39.png' },
+            { name: '卡比獸', imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/143.png' },
+            { name: '伊布', imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/133.png' },
+            { name: '可達鴨', imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/54.png' },
+            { name: '喵喵', imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/52.png' },
+            { name: '鯉魚王', imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/129.png' },
+            { name: '耿鬼', imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/94.png' },
+            { name: '夢幻', imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/151.png' },
+            { name: '果然翁', imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/202.png' },
+            { name: '波克比', imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/175.png' },
+            { name: '皮丘', imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/172.png' },
+            { name: '木木梟', imageUrl: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/722.png' }
+        ];
+
+        function grantPokemonReward() {
+            const uncollectedPokemon = POKEMON_LIST.filter(p => !collectedPokemon.some(cp => cp.name === p.name));
+            if (uncollectedPokemon.length === 0) {
+                console.log("所有寶可夢都收集完畢！");
+                return;
+            }
+            const newPokemon = uncollectedPokemon[Math.floor(Math.random() * uncollectedPokemon.length)];
+            collectedPokemon.push(newPokemon);
+            showNewPokemonModal(newPokemon);
+        }
+
+        function showNewPokemonModal(pokemon) {
+            const display = document.getElementById('new-pokemon-display');
+            display.innerHTML = `<img src="${pokemon.imageUrl}" alt="${pokemon.name}" class="pokemon-img mx-auto"><p class="text-2xl font-bold mt-4">${pokemon.name}</p>`;
+            document.getElementById('new-pokemon-modal').style.display = 'block';
+        }
+
+        function showMyPokemon() {
+            const listDiv = document.getElementById('my-pokemon-list');
+            listDiv.innerHTML = '';
+            if (collectedPokemon.length === 0) {
+                listDiv.innerHTML = '<p class="col-span-full text-center text-gray-500">你還沒有收服任何寶可夢，快去玩遊戲吧！</p>';
+            } else {
+                collectedPokemon.forEach(p => {
+                    const card = document.createElement('div');
+                    card.className = 'pokemon-card';
+                    card.innerHTML = `<img src="${p.imageUrl}" alt="${p.name}" class="pokemon-img mx-auto" loading="lazy"><p class="font-bold mt-2 text-sm">${p.name}</p>`;
+                    listDiv.appendChild(card);
+                });
+            }
+            document.getElementById('my-pokemon-modal').style.display = 'block';
+        }
+        
+        // --- 事件監聽 ---
+        document.getElementById('leaderboard-btn').addEventListener('click', showLeaderboard);
+        document.getElementById('close-leaderboard-btn').addEventListener('click', () => {
+            document.getElementById('leaderboard-modal').style.display = 'none';
+        });
+
+        document.getElementById('my-pokemon-btn').addEventListener('click', showMyPokemon);
+        document.getElementById('close-pokemon-btn').addEventListener('click', () => {
+            document.getElementById('my-pokemon-modal').style.display = 'none';
+        });
+
+        document.getElementById('close-new-pokemon-btn').addEventListener('click', () => {
+            document.getElementById('new-pokemon-modal').style.display = 'none';
+            updateUIDisplays();
+            saveUserData();
+        });
+
+
+        // 啟動 Firebase
+        initFirebase();
+    </script>
+
+
+    <script>
+        // --- 遊戲核心邏輯 (非 Firebase) ---
+        const speechSynthesizer = window.speechSynthesis;
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let voices = [];
+        let recognition;
+        let wordSelections = {}; // 用來儲存每個單元的單字選擇
+        const positiveFeedback = ["太棒了!", "做得好!", "完全正確!", "你真厲害!", "答對了!"];
+        const speakingPositiveFeedback = ["發音很標準!", "說得真好聽!", "非常清晰!", "簡直跟母語者一樣!", "太厲害了!"];
+        const speakingEffortFeedback = ["聽不太清楚，不過沒關係！", "麥克風好像沒收到聲音喔。", "別氣餒，再試一次！", "嗯，我沒聽清楚，我們試試下一題吧。"];
+
+        function setVoice() {
+            voices = speechSynthesizer.getVoices().filter(voice => voice.lang.startsWith('en-'));
+        }
+
+        if (speechSynthesizer.onvoiceschanged !== undefined) {
+            speechSynthesizer.onvoiceschanged = setVoice;
+        }
+        setVoice();
+
+        /**
+         * 智慧化語音引擎 (Intelligent Voice Engine)
+         * - 自動偵測並優先選用最高品質的真人發音語音（高品質語音仰賴使用者作業系統與瀏覽器支援，例如 Edge/Chrome/Safari 的內建語音）。
+         * - 優先順序:
+         * 1. 已知的各平台高品質語音 (Google, Apple, Microsoft)
+         * 2. 雲端合成語音 (通常比本機語音更自然)
+         * 3. 任何可用的美式英語音
+         * - 此舉可大幅改善預設語音的機器人感
+         */
+        const speakWord = (text, rate = 1) => {
+            if (speechSynthesizer.speaking) {
+                speechSynthesizer.cancel(); 
+            }
+            const utterance = new SpeechSynthesisUtterance(text);
+            
+            let selectedVoice = null;
+            const premiumVoiceNames = ['google us english', 'samantha', 'alex', 'daniel', 'microsoft david desktop - english (united states)', 'microsoft zira desktop - english (united states)'];
+            selectedVoice = voices.find(voice => voice.lang === 'en-US' && premiumVoiceNames.includes(voice.name.toLowerCase()));
+            if (!selectedVoice) {
+                selectedVoice = voices.find(voice => voice.lang === 'en-US' && !voice.localService);
+            }
+            if (!selectedVoice) {
+                selectedVoice = voices.find(voice => voice.lang === 'en-US');
+            }
+            utterance.voice = selectedVoice || null;
+            utterance.lang = 'en-US';
+            utterance.pitch = 1; 
+            utterance.rate = rate;
+
+            speechSynthesizer.speak(utterance);
+        };
+        
+        function spellWordSlowly(word) {
+            if (speechSynthesizer.speaking) {
+                speechSynthesizer.cancel();
+            }
+            const chars = word.split(''); // Now handles spaces
+            let i = 0;
+
+            function speakNextChar() {
+                if (i >= chars.length) {
+                    return; // All chars spoken
+                }
+                
+                const currentChar = chars[i];
+
+                if (currentChar === ' ') {
+                    // If it's a space, just pause and move to the next char
+                    i++;
+                    setTimeout(speakNextChar, 250); // Pause for space
+                    return;
+                }
+
+
+                const utterance = new SpeechSynthesisUtterance(currentChar);
+                
+                // Reuse the same high-quality voice selection logic
+                let selectedVoice = null;
+                const premiumVoiceNames = ['google us english', 'samantha', 'alex', 'daniel', 'microsoft david desktop - english (united states)', 'microsoft zira desktop - english (united states)'];
+                selectedVoice = voices.find(voice => voice.lang === 'en-US' && premiumVoiceNames.includes(voice.name.toLowerCase()));
+                if (!selectedVoice) {
+                    selectedVoice = voices.find(voice => voice.lang === 'en-US' && !voice.localService);
+                }
+                if (!selectedVoice) {
+                    selectedVoice = voices.find(voice => voice.lang === 'en-US');
+                }
+                utterance.voice = selectedVoice || null;
+                utterance.lang = 'en-US';
+                utterance.pitch = 1;
+                utterance.rate = 0.7; // Slower rate for each letter
+
+                utterance.onend = () => {
+                    i++;
+                    // Add a pause between letters for clarity
+                    setTimeout(speakNextChar, 250); 
+                };
+                
+                utterance.onerror = (event) => {
+                    // "interrupted" error is expected if user clicks another speech button.
+                    // We can safely ignore it to avoid console clutter.
+                    if (event.error === 'interrupted') {
+                        return; 
+                    }
+                    console.error('Speech synthesis error:', event.error);
+                    i++;
+                    speakNextChar(); // Try to continue with the next letter
+                };
+
+                speechSynthesizer.speak(utterance);
+            }
+
+            speakNextChar();
+        }
+        
+        const pokeballSvg = `<svg class="pokeball-icon" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><circle cx="100" cy="100" r="90" fill="white" stroke="black" stroke-width="10"/><path d="M 10 100 A 90 90 0 0 1 190 100" fill="none" stroke="black" stroke-width="10" stroke-linecap="round"/><path d="M 10 100 A 90 90 0 0 0 190 100" fill="red"/><circle cx="100" cy="100" r="30" fill="white" stroke="black" stroke-width="10"/><circle cx="100" cy="100" r="15" fill="black"/></svg>`;
+
+        const pokeballContainer = document.getElementById('pokeball-container');
+        const pokemonRewardArea = document.getElementById('pokemon-reward-area');
+        const feedbackMessage = document.getElementById('feedback-message');
+        const errorMessage = document.getElementById('error-message');
+        const pokeballMessage = document.getElementById('pokeball-message');
+        let pokeballCount = 0;
+        let completedGames = [];
+
+        function updatePokeballs() {
+            pokeballContainer.innerHTML = '';
+            for (let i = 0; i < pokeballCount; i++) {
+                pokeballContainer.innerHTML += pokeballSvg;
+            }
+            if (pokeballCount >= 4) {
+                pokemonRewardArea.textContent = `恭喜你，完成此單元4個遊戲!`;
+            } else {
+                pokemonRewardArea.textContent = `還差 ${4 - pokeballCount} 個進度球就可以完成此單元！`;
+            }
+        }
+        
+        function handleGameComplete(gameId) {
+            const unit = unitSelect.value;
+            const uniqueGameId = `${unit}-${gameId}`;
+            if (!completedGames.includes(uniqueGameId)) {
+                completedGames.push(uniqueGameId);
+                pokeballCount++;
+                updatePokeballs();
+                pokeballMessage.classList.remove('hidden');
+                setTimeout(() => pokeballMessage.classList.add('hidden'), 2000);
+            }
+        }
+        
+        function showCorrectMessage(points) {
+            const scoreToAward = points || 10;
+            if(typeof window.handleCorrectAnswer === 'function') {
+                window.handleCorrectAnswer(scoreToAward);
+            }
+            
+            const randomFeedback = positiveFeedback[Math.floor(Math.random() * positiveFeedback.length)];
+            feedbackMessage.textContent = `${randomFeedback} 🎉 +${scoreToAward}分`;
+            feedbackMessage.classList.remove('hidden');
+            setTimeout(() => feedbackMessage.classList.add('hidden'), 1500);
+        }
+
+        function showErrorMessage() {
+            errorMessage.classList.remove('hidden');
+            setTimeout(() => errorMessage.classList.add('hidden'), 1500);
+        }
+        
+        // --- 遊戲數據 ---
+        const gameData = {
+            u1:{words:[{word:"gum",chinese:"口香糖",sentence:"I want some gum."},{word:"popcorn",chinese:"爆米花",sentence:"Let's eat popcorn."},{word:"peanuts",chinese:"花生",sentence:"He likes peanuts."},{word:"chocolate",chinese:"巧克力",sentence:"She wants some chocolate."},{word:"potato chips",chinese:"洋芋片",sentence:"I don’t want any potato chips."},{word:"soda",chinese:"蘇打水",sentence:"He doesn’t want any soda."},{word:"carrot",chinese:"胡蘿蔔",sentence:"They need a carrot."},{word:"onion",chinese:"洋蔥",sentence:"They need an onion."},{word:"pepper",chinese:"青椒",sentence:"Do you need any peppers?"},{word:"cabbage",chinese:"高麗菜",sentence:"We need some cabbage."},{word:"potato",chinese:"馬鈴薯",sentence:"They need a potato."},{word:"tomato",chinese:"番茄",sentence:"Do you need any tomatoes?"},{word:"omelet",chinese:"歐姆蛋",sentence:"I want to make an omelet."},{word:"smoothie",chinese:"冰沙",sentence:"She wants to make a smoothie."},{word:"fruit salad",chinese:"水果沙拉",sentence:"He wants to make a fruit salad."},{word:"milkshake",chinese:"奶昔",sentence:"They want to make a milkshake."}],speakingWords:["gum","popcorn","peanuts","chocolate","potato chips","soda","carrot","onion","pepper","cabbage","potato","tomato","omelet","smoothie","fruit salad","milkshake"],speakingSentences:["I want some gum.","He wants some gum.","What do you want?","What does he want?","Do you need any carrots?","What do they need?","I want to make an omelet."],wordFillIn:[{sentence:"I want some __.",chinese:"我想要一些口香糖。",answer:"gum"},{sentence:"He doesn't want any __.",chinese:"他不想要任何蘇打水。",answer:"soda"},{sentence:"They need some __.",chinese:"他們需要一些胡蘿蔔。",answer:"carrots"},{sentence:"I want to make an __.",chinese:"我想做一個歐姆蛋。",answer:"omelet"}],sentenceMatch:[{question:"What do you want?",answer:"I want some gum."},{question:"What does he want?",answer:"He wants some gum."},{question:"Do you need any carrots?",answer:"Yes, we do."},{question:"What do they need?",answer:"They need some carrots."}],sentenceScramble:["I don’t want any gum.","He wants some chocolate.","They need a carrot.","I want to make an omelet."],popQuiz:[{question:"在電影院常吃的零食？",answer:"popcorn",options:["popcorn","carrot","cabbage","soda"]},{question:"一種健康的蔬菜，兔子喜歡吃？",answer:"carrot",options:["carrot","chocolate","peanuts","potato chips"]},{question:"用雞蛋做的早餐？",answer:"omelet",options:["omelet","smoothie","milkshake","soda"]}],mcqQuestions:[{question:"A: What are you chewing?<br>B: It's a piece of strawberry ____.",answer:"gum"},{question:"A: What snack do you want at the movie theater?<br>B: I always get ____.",answer:"popcorn"},{question:"A: Be careful, my brother is allergic to ____.<br>B: Oh, thanks for telling me. I'll put them away.",answer:"peanuts"},{question:"A: What is your favorite sweet treat?<br>B: I love milk ____ bars.",answer:"chocolate"},{question:"A: I'm feeling snacky. Is there anything salty?<br>B: Yes, there's a bag of ____ ____ in the kitchen.",answer:"potato chips"},{question:"A: I'm very thirsty after running.<br>B: Would you like a can of cold ____?",answer:"soda"},{question:"A: What's the rabbit eating?<br>B: It's eating a bright orange ____.",answer:"carrot"},{question:"A: This soup needs more flavor.<br>B: Let's add a chopped ____ to it.",answer:"onion"},{question:"A: Is this salad spicy?<br>B: No, it just has a green ____ in it.",answer:"pepper"},{question:"A: What vegetable is used to make coleslaw?<br>B: It's made from shredded ____.",answer:"cabbage"},{question:"A: What do you want to eat with the steak?<br>B: I'd like a baked ____, please.",answer:"potato"},{question:"A: What is the main ingredient in ketchup?<br>B: It's a red fruit called a ____.",answer:"tomato"},{question:"A: What should we have for breakfast?<br>B: How about a cheese ____?",answer:"omelet"},{question:"A: It's so hot today! I want something cold and fruity.<br>B: Let's make a strawberry banana ____.",answer:"smoothie"},{question:"A: I want a healthy dessert.<br>B: Let's make a ____ ____ with apples, grapes, and oranges.",answer:"fruit salad"},{question:"A: What do you want to drink?<br>B: I'm in the mood for a vanilla ____.",answer:"milkshake"}]},
+            u2:{words:[{word:"park",chinese:"公園",sentence:"Where’s the park?"},{word:"movie theater",chinese:"電影院",sentence:"It’s across from the movie theater."},{word:"supermarket",chinese:"超級市場",sentence:"Where’s the supermarket?"},{word:"post office",chinese:"郵局",sentence:"It’s between the school and the movie theater."},{word:"department store",chinese:"百貨公司",sentence:"She’s shopping at the department store."},{word:"library",chinese:"圖書館",sentence:"He is borrowing books from the library."},{word:"shop",chinese:"購物",sentence:"She’s shopping."},{word:"watch a movie",chinese:"看電影",sentence:"They are watching a movie."},{word:"borrow books",chinese:"借書",sentence:"They’re borrowing books."},{word:"mail letters",chinese:"寄信",sentence:"He is mailing letters."},{word:"buy groceries",chinese:"買菜",sentence:"She is buying groceries."},{word:"kick a ball",chinese:"踢球",sentence:"He is kicking a ball."},{word:"color",chinese:"著色",sentence:"First, color the house."},{word:"cut",chinese:"剪",sentence:"Next, cut the paper."},{word:"glue",chinese:"黏貼",sentence:"Then, glue the pieces."},{word:"fold",chinese:"摺疊",sentence:"Finally, fold the card."}],speakingWords:["park","movie theater","supermarket","post office","department store","library","shop","watch a movie","borrow books","mail letters","buy groceries","kick a ball","color","cut","glue","fold"],speakingSentences:["Where’s the park?","It’s across from the movie theater.","What’s she doing at the department store?","She’s shopping.","First, color the house."],wordFillIn:[{sentence:"Where’s the __?",chinese:"公園在哪裡？",answer:"park"},{sentence:"She’s __ at the department store.",chinese:"她正在百貨公司購物。",answer:"shopping"},{sentence:"They are borrowing __.",chinese:"他們正在借書。",answer:"books"},{sentence:"First, __ the house.",chinese:"首先，幫房子著色。",answer:"color"}],sentenceMatch:[{question:"Where’s the park?",answer:"It’s across from the movie theater."},{question:"What’s she doing at the department store?",answer:"She’s shopping."},{question:"What are they doing at the park?",answer:"They’re kicking a ball."}],sentenceScramble:["Where is the post office?","She is shopping at the store.","First, color the house."],popQuiz:[{question:"可以借書的地方？",answer:"library",options:["library","park","supermarket","post office"]},{question:"可以買到各種商品的大型商店？",answer:"department store",options:["department store","movie theater","library","park"]},{question:"製作卡片的第一個步驟通常是？",answer:"color",options:["color","cut","glue","fold"]}],mcqQuestions:[{question:"A: Where are the kids playing?<br>B: They are at the ____, near the swings.",answer:"park"},{question:"A: What should we do tonight?<br>B: Let's go to the ____ ____ to see the new superhero film.",answer:"movie theater"},{question:"A: We have no food in the fridge.<br>B: I'll go to the ____ to buy some milk and bread.",answer:"supermarket"},{question:"A: I need to send this package to my grandma.<br>B: You should go to the ____ ____.",answer:"post office"},{question:"A: I want to buy a new dress and some shoes.<br>B: Let's go shopping at the ____ ____.",answer:"department store"},{question:"A: I need a quiet place to study and read.<br>B: The public ____ is the perfect place.",answer:"library"},{question:"A: What are you doing at the mall?<br>B: I'm going to ____ for some new clothes.",answer:"shop"},{question:"A: What did you do last night?<br>B: We went to ____ a ____ at the cinema.",answer:"watch a movie"},{question:"A: Why are you going to the library?<br>B: I need to ____ ____ for my school project.",answer:"borrow books"},{question:"A: What's your dad doing?<br>B: He's at the post office to ____ some ____.",answer:"mail letters"},{question:"A: Where is Mom?<br>B: She is at the supermarket to ____ ____ for dinner.",answer:"buy groceries"},{question:"A: Let's play soccer!<br>B: OK! I love to ____ a ____ in the park.",answer:"kick a ball"},{question:"A: What's the first step for this art project?<br>B: First, you need to ____ the picture with crayons.",answer:"color"},{question:"A: I have a piece of paper, but I need a smaller shape.<br>B: Use the scissors to ____ it.",answer:"cut"},{question:"A: How do I stick these two pieces of paper together?<br>B: You can use some ____.",answer:"glue"},{question:"A: How do I make this paper into a fan?<br>B: You need to ____ it back and forth.",answer:"fold"}]},
+            u3:{words:[{word:"cashier",chinese:"收銀員",sentence:"The cashier works at the supermarket."},{word:"librarian",chinese:"圖書館員",sentence:"The librarian works at the library."},{word:"postal worker",chinese:"郵政工人",sentence:"The postal worker works at the post office."},{word:"salesperson",chinese:"銷售員",sentence:"The salesperson works at the department store."},{word:"server",chinese:"服務員",sentence:"The server works at a restaurant."},{word:"vet",chinese:"獸醫",sentence:"The vet helps sick animals."},{word:"make food",chinese:"做食物",sentence:"The cook makes food."},{word:"sell things",chinese:"賣東西",sentence:"A salesperson sells things."},{word:"help sick animals",chinese:"幫助生病的動物",sentence:"A vet helps sick animals."},{word:"drive buses",chinese:"開公車",sentence:"A bus driver drives buses."},{word:"fly planes",chinese:"開飛機",sentence:"A pilot flies planes."},{word:"fight fires",chinese:"滅火",sentence:"A firefighter fights fires."},{word:"cold",chinese:"感冒",sentence:"He has a cold."},{word:"fever",chinese:"發燒",sentence:"She has a fever."},{word:"stomachache",chinese:"胃痛",sentence:"He has a stomachache."},{word:"headache",chinese:"頭痛",sentence:"She has a headache."}],speakingWords:["cashier","librarian","postal worker","salesperson","server","vet","make food","sell things","help sick animals","cold","fever","stomachache","headache"],speakingSentences:["Who works at the supermarket?","The cashier works at the supermarket.","What does the cook do?","The cook makes food.","What’s the matter with him?","He has a cold."],wordFillIn:[{sentence:"The __ works at the supermarket.",chinese:"收銀員在超市工作。",answer:"cashier"},{sentence:"A vet helps sick __.",chinese:"獸醫幫助生病的動物。",answer:"animals"},{sentence:"What does the cook __?",chinese:"廚師做什麼？",answer:"do"},{sentence:"She has a __.",chinese:"她頭痛。",answer:"headache"}],sentenceMatch:[{question:"Who works at the supermarket?",answer:"The cashier works at the supermarket."},{question:"Where does the cashier work?",answer:"The cashier works at the supermarket."},{question:"What does the cook do?",answer:"The cook makes food."},{question:"Does the cook sell things?",answer:"No, he doesn’t."},{question:"What’s the matter with him?",answer:"He has a cold."}],sentenceScramble:["The vet helps sick animals.","The cook makes food.","She has a headache."],popQuiz:[{question:"在圖書館工作的人是？",answer:"librarian",options:["librarian","cashier","vet","server"]},{question:"幫助生病動物的專業人士是？",answer:"vet",options:["vet","server","salesperson","cook"]},{question:"身體不舒服，頭很痛，這是什麼症狀？",answer:"headache",options:["headache","cold","fever","stomachache"]}],mcqQuestions:[{question:"A: Who takes the money when you buy food at the supermarket?<br>B: The ____ takes the money.",answer:"cashier"},{question:"A: Who can help me find a book in the library?<br>B: The ____ can help you.",answer:"librarian"},{question:"A: Who delivers our letters and packages?<br>B: The ____ ____ brings them to our house.",answer:"postal worker"},{question:"A: I want to buy a new shirt. Who can help me?<br>B: The ____ can show you different sizes.",answer:"salesperson"},{question:"A: I'm ready to order my food.<br>B: The ____ will be here in a minute to take your order.",answer:"server"},{question:"A: My dog is not eating. Who should I call?<br>B: You should take your dog to the ____.",answer:"vet"},{question:"A: What does a chef do in a kitchen?<br>B: A chef's main job is to ____ ____.",answer:"make food"},{question:"A: What does a salesperson do?<br>B: They ____ ____ to customers.",answer:"sell things"},{question:"A: My cat seems sick.<br>B: A vet can ____ ____ ____ like your cat.",answer:"help sick animals"},{question:"A: He is sneezing and has a runny nose.<br>B: It sounds like he has a ____.",answer:"cold"},{question:"A: Her forehead feels very hot.<br>B: She might have a ____. We should check her temperature.",answer:"fever"},{question:"A: I ate too much candy and now my tummy hurts.<br>B: It seems you have a ____.",answer:"stomachache"},{question:"A: My head hurts so much.<br>B: You have a ____. You should rest.",answer:"headache"}]},
+            u4:{words:[{word:"parents",chinese:"父母",sentence:"They’re his parents."},{word:"grandparents",chinese:"祖父母",sentence:"They’re her grandparents."},{word:"aunt",chinese:"阿姨/姑姑",sentence:"She’s his aunt."},{word:"uncle",chinese:"叔叔/舅舅",sentence:"He’s her uncle."},{word:"cousin",chinese:"表/堂兄弟姊妹",sentence:"She’s Danny’s cousin."},{word:"fork",chinese:"叉子",sentence:"This fork is mine."},{word:"knife",chinese:"刀子",sentence:"This knife is yours."},{word:"spoon",chinese:"湯匙",sentence:"That spoon is his."},{word:"plate",chinese:"盤子",sentence:"This plate is hers."},{word:"bowl",chinese:"碗",sentence:"That bowl is ours."},{word:"cup",chinese:"杯子",sentence:"This cup is theirs."},{word:"Mexico",chinese:"墨西哥",sentence:"This is their flag."},{word:"Japan",chinese:"日本",sentence:"This is our flag."},{word:"Russia",chinese:"俄羅斯",sentence:"It’s theirs."},{word:"Turkey",chinese:"土耳其",sentence:"It’s ours."}],speakingWords:["parents","grandparents","aunt","uncle","cousin","fork","knife","spoon","plate","bowl","cup","Mexico","Japan","Russia","Turkey"],speakingSentences:["Who are they?","They’re his parents.","Whose fork is that?","It’s mine.","This is our flag.","It’s ours."],wordFillIn:[{sentence:"They’re Danny’s __.",chinese:"他們是丹尼的父母。",answer:"parents"},{sentence:"This fork is __.",chinese:"這叉子是我的。",answer:"mine"},{sentence:"Whose __ is that?",chinese:"那是誰的碗？",answer:"bowl"},{sentence:"This is __ flag.",chinese:"這是我們的國旗。",answer:"our"}],sentenceMatch:[{question:"Who are they?",answer:"They’re her parents."},{question:"Who’s he?",answer:"He’s his uncle."},{question:"Whose fork is that?",answer:"It’s mine."},{question:"Whose cup is this?",answer:"It’s theirs."}],sentenceScramble:["They are my grandparents.","This spoon is mine.","This is their flag."],popQuiz:[{question:"爸爸的媽媽是你的？",answer:"grandparents",options:["grandparents","parents","aunt","cousin"]},{question:"吃西餐時用來切食物的餐具？",answer:"knife",options:["knife","fork","spoon","bowl"]},{question:"哪個國家以壽司聞名？",answer:"Japan",options:["Japan","Mexico","Russia","Turkey"]}],mcqQuestions:[{question:"A: Who are the two people with you in this picture?<br>B: They are my ____, my mom and dad.",answer:"parents"},{question:"A: We are visiting my father's parents this weekend.<br>B: So you are going to see your ____.",answer:"grandparents"},{question:"A: Who is she?<br>B: That's my mother's sister. She is my ____.",answer:"aunt"},{question:"A: Is that your father?<br>B: No, that's my father's brother. He is my ____.",answer:"uncle"},{question:"A: Who is that boy?<br>B: He's my aunt's son. He is my ____.",answer:"cousin"},{question:"A: I need something to eat my salad with.<br>B: Here is a ____.",answer:"fork"},{question:"A: This meat is hard to cut.<br>B: Use your ____.",answer:"knife"},{question:"A: How do you eat soup?<br>B: I use a ____.",answer:"spoon"},{question:"A: Where should I put my sandwich?<br>B: Put it on the ____.",answer:"plate"},{question:"A: I want to have some cereal.<br>B: Get a ____ from the cupboard.",answer:"bowl"},{question:"A: I am thirsty.<br>B: I'll get you a ____ of water.",answer:"cup"},{question:"A: Their flag is green, white, and red.<br>B: They must be from ____.",answer:"Mexico"},{question:"A: This flag has a red circle on a white background.<br>B: That is the flag of ____.",answer:"Japan"},{question:"A: Their flag has three horizontal stripes: white, blue, and red.<br>B: That's the flag of ____.",answer:"Russia"},{question:"A: This flag is red with a white star and crescent.<br>B: That is the flag of ____.",answer:"Turkey"}]},
+            u5:{words:[{word:"tall",chinese:"高的",sentence:"The girl is tall."},{word:"short",chinese:"矮的",sentence:"The boy is short."},{word:"old",chinese:"老的",sentence:"The man is old."},{word:"young",chinese:"年輕的",sentence:"The woman is young."},{word:"strong",chinese:"強壯的",sentence:"He is strong."},{word:"weak",chinese:"虛弱的",sentence:"She is weak."},{word:"thick",chinese:"厚的",sentence:"The red socks are thicker than the blue socks."},{word:"thin",chinese:"薄的",sentence:"The blue socks are thinner."},{word:"clean",chinese:"乾淨的",sentence:"My shirt is clean."},{word:"dirty",chinese:"骯髒的",sentence:"His shirt is dirty."},{word:"pretty",chinese:"漂亮的",sentence:"The flower is pretty."},{word:"ugly",chinese:"醜的",sentence:"The monster is ugly."},{word:"hard",chinese:"硬的",sentence:"The marble is harder."},{word:"soft",chinese:"軟的",sentence:"The ball is soft."},{word:"heavy",chinese:"重的",sentence:"The box is heavy."},{word:"light",chinese:"輕的",sentence:"The feather is light."}],speakingWords:["tall","short","old","young","strong","weak","thick","thin","clean","dirty","pretty","ugly","hard","soft","heavy","light"],speakingSentences:["The girl is tall.","The boy is taller.","Who’s taller, Danny or Julie?","The red socks are thicker than the blue socks.","Which one is harder, the marble or the ball?"],wordFillIn:[{sentence:"The boy is __.",chinese:"那個男孩比較高。",answer:"taller"},{sentence:"The red socks are __ than the blue socks.",chinese:"紅襪子比藍襪子厚。",answer:"thicker"},{sentence:"The marble is __.",chinese:"彈珠比較硬。",answer:"harder"}],sentenceMatch:[{question:"Who’s taller, Danny or Julie?",answer:"Danny is taller."},{question:"Is the red sweater thicker than the blue sweater?",answer:"Yes, it is."},{question:"Which one is harder, the marble or the ball?",answer:"The marble is harder."}],sentenceScramble:["The girl is tall.","Danny is taller than Julie.","The red socks are thicker."],popQuiz:[{question:"高的相反詞是？",answer:"short",options:["short","old","strong","weak"]},{question:"乾淨的相反詞是？",answer:"dirty",options:["dirty","thick","pretty","hard"]},{question:"重的相反詞是？",answer:"light",options:["light","soft","ugly","thin"]}],mcqQuestions:[{question:"A: Wow, that basketball player is very ____!<br>B: Yes, he is over 2 meters!",answer:"tall"},{question:"A: My little brother is too ____ to ride this roller coaster.<br>B: Yes, there is a height requirement.",answer:"short"},{question:"A: My grandfather is 80 years ____.<br>B: He has lived a long life.",answer:"old"},{question:"A: My sister is only five years old.<br>B: She is very ____.",answer:"young"},{question:"A: Can you lift this heavy box?<br>B: Yes, I am very ____.",answer:"strong"},{question:"A: I feel so tired and can't lift anything.<br>B: You seem very ____ today.",answer:"weak"},{question:"A: I need a warm coat for winter.<br>B: This one is very ____ and should keep you warm.",answer:"thick"},{question:"A: This book is so ____, it only has 50 pages.<br>B: I can finish it in one day.",answer:"thin"},{question:"A: I just washed my clothes.<br>B: Now they are nice and ____.",answer:"clean"},{question:"A: You played in the mud!<br>B: Now your shirt is all ____.",answer:"dirty"},{question:"A: Look at the beautiful flowers in the garden.<br>B: They are so ____!",answer:"pretty"},{question:"A: I don't like that monster in the movie.<br>B: I agree, it was very ____.",answer:"ugly"},{question:"A: This rock is very ____.<br>B: I can't break it.",answer:"hard"},{question:"A: This pillow is very comfortable.<br>B: Yes, it is so ____.",answer:"soft"},{question:"A: I can't lift my suitcase.<br>B: It must be very ____.",answer:"heavy"},{question:"A: This feather is so ____.<br>B: The wind can blow it away.",answer:"light"}]},
+            u6:{words:[{word:"make my bed",chinese:"整理床鋪",sentence:"I make my bed before school."},{word:"clean my room",chinese:"打掃房間",sentence:"I clean my room after school."},{word:"do laundry",chinese:"洗衣服",sentence:"She does laundry on weekends."},{word:"walk the dog",chinese:"遛狗",sentence:"He walks the dog in the evening."},{word:"set the table",chinese:"擺碗筷",sentence:"I set the table before dinner."},{word:"wash the dishes",chinese:"洗碗",sentence:"He washes the dishes after dinner."},{word:"sweep the floor",chinese:"掃地",sentence:"I always sweep the floor."},{word:"take out the garbage",chinese:"倒垃圾",sentence:"She always takes out the garbage."},{word:"clean the bathroom",chinese:"清掃廁所",sentence:"He sometimes cleans the bathroom."},{word:"wash the car",chinese:"洗車",sentence:"They never wash the car."},{word:"vacuum the carpet",chinese:"吸地毯",sentence:"I sometimes vacuum the carpet."},{word:"water the plants",chinese:"澆花",sentence:"She always waters the plants."},{word:"milk the cows",chinese:"擠牛奶",sentence:"I always milk the cows in the morning."},{word:"feed the chickens",chinese:"餵雞",sentence:"He feeds the chickens in the morning."},{word:"pick vegetables",chinese:"採蔬菜",sentence:"She picks vegetables in the afternoon."},{word:"collect eggs",chinese:"撿雞蛋",sentence:"They collect eggs in the afternoon."}],speakingWords:["make my bed","clean my room","do laundry","walk the dog","set the table","wash the dishes","sweep the floor","take out the garbage","wash the car","water the plants","milk the cows","feed the chickens","pick vegetables","collect eggs"],speakingSentences:["I make my bed before school.","When does he make his bed?","I always sweep the floor.","What are his chores?","I always milk the cows in the morning."],wordFillIn:[{sentence:"I __ my bed before school.",chinese:"我上學前整理床鋪。",answer:"make"},{sentence:"He walks the __ in the evening.",chinese:"他晚上遛狗。",answer:"dog"},{sentence:"I always __ the floor.",chinese:"我總是掃地。",answer:"sweep"},{sentence:"She __ vegetables in the afternoon.",chinese:"她下午採收蔬菜。",answer:"picks"}],sentenceMatch:[{question:"When does she make her bed?",answer:"She makes her bed before school."},{question:"What are his chores?",answer:"He always sweeps the floor."},{question:"What do you do in the morning on the farm?",answer:"I always milk the cows in the morning."}],sentenceScramble:["I make my bed before school.","He always sweeps the floor.","She feeds the chickens in the morning."],popQuiz:[{question:"飯前需要做什麼家事來準備餐具？",answer:"set the table",options:["set the table","wash the dishes","clean my room","do laundry"]},{question:"哪項是農場的日常工作？",answer:"milk the cows",options:["milk the cows","wash the car","vacuum the carpet","take out the garbage"]},{question:"保持地板乾淨的家事是？",answer:"sweep the floor",options:["sweep the floor","water the plants","do laundry","set the table"]}],mcqQuestions:[{question:"A: What is the first thing you do after you wake up?<br>B: I always ____ my ____.",answer:"make my bed"},{question:"A: Your room is messy!<br>B: I know, I will ____ my ____ after school.",answer:"clean my room"},{question:"A: I have no clean clothes to wear.<br>B: You should ____ ____.",answer:"do laundry"},{question:"A: The dog needs to go outside.<br>B: Okay, I will ____ the ____ now.",answer:"walk the dog"},{question:"A: Dinner is almost ready.<br>B: I will help ____ the ____.",answer:"set the table"},{question:"A: We finished eating. What's next?<br>B: It's my turn to ____ the ____.",answer:"wash the dishes"},{question:"A: There is dust all over the floor.<br>B: I will ____ the ____ right away.",answer:"sweep the floor"},{question:"A: The trash can is full.<br>B: I'll be the one to ____ ____ the ____.",answer:"take out the garbage"},{question:"A: The bathroom is a little dirty.<br>B: I will ____ the ____ on Saturday.",answer:"clean the bathroom"},{question:"A: The car is so dirty after the rain.<br>B: Let's go and ____ the ____ together.",answer:"wash the car"},{question:"A: This carpet has a lot of dust on it.<br>B: Please ____ the ____.",answer:"vacuum the carpet"},{question:"A: The flowers look dry.<br>B: I will ____ the ____ now.",answer:"water the plants"},{question:"A: What do farmers do early in the morning?<br>B: They often ____ the ____.",answer:"milk the cows"},{question:"A: The chickens are making a lot of noise.<br>B: Maybe they are hungry. Let's ____ the ____.",answer:"feed the chickens"},{question:"A: The tomatoes in the garden are red now.<br>B: Great, we can ____ ____ for our salad.",answer:"pick vegetables"},{question:"A: What do you do on the farm?<br>B: I help to ____ ____ from the chicken coop every day.",answer:"collect eggs"}]},
+            u7:{words:[{word:"beach",chinese:"海灘",sentence:"He was at the beach."},{word:"aquarium",chinese:"水族館",sentence:"She was at the aquarium."},{word:"amusement park",chinese:"遊樂園",sentence:"They were at the amusement park."},{word:"museum",chinese:"博物館",sentence:"He was at the museum."},{word:"hotel",chinese:"旅館",sentence:"They were at the hotel."},{word:"pool",chinese:"游泳池",sentence:"She was at the pool."},{word:"bookstore",chinese:"書店",sentence:"They were at the bookstore."},{word:"pharmacy",chinese:"藥局",sentence:"He was at the pharmacy."},{word:"toy store",chinese:"玩具店",sentence:"She was at the toy store."},{word:"hair salon",chinese:"美髮沙龍",sentence:"They were at the hair salon."},{word:"coffee shop",chinese:"咖啡店",sentence:"He was at the coffee shop."},{word:"flower shop",chinese:"花店",sentence:"She was at the flower shop."},{word:"sunny",chinese:"晴天",sentence:"It’s sunny."},{word:"rainy",chinese:"雨天",sentence:"It was rainy yesterday."},{word:"cloudy",chinese:"陰天",sentence:"It was cloudy on Monday."},{word:"windy",chinese:"有風的",sentence:"It's windy today."},{word:"stormy",chinese:"暴風雨的",sentence:"It was stormy."},{word:"snowy",chinese:"下雪的",sentence:"It was snowy."}],speakingWords:["beach","aquarium","amusement park","museum","hotel","pool","bookstore","pharmacy","toy store","hair salon","coffee shop","flower shop","sunny","rainy","cloudy","windy","stormy","snowy"],speakingSentences:["Where was he yesterday?","He was at the beach.","Where were they yesterday?","They were at the bookstore.","How’s the weather today?","It’s sunny."],wordFillIn:[{sentence:"He was at the __ yesterday.",chinese:"他昨天在海灘。",answer:"beach"},{sentence:"They were at the __.",chinese:"他們在書店。",answer:"bookstore"},{sentence:"How was the weather __?",chinese:"昨天天氣如何？",answer:"yesterday"},{sentence:"It was __.",chinese:"昨天是晴天。",answer:"sunny"}],sentenceMatch:[{question:"Where was he yesterday?",answer:"He was at the beach."},{question:"Was she at the pool yesterday?",answer:"No, she wasn’t."},{question:"Where were they yesterday?",answer:"They were at the bookstore."},{question:"Were they at the toy store yesterday?",answer:"Yes, they were."},{question:"How’s the weather today?",answer:"It’s sunny."},{question:"How was the weather on Monday?",answer:"It was cloudy."}],sentenceScramble:["He was at the museum.","They were at the bookstore.","It was rainy yesterday."],popQuiz:[{question:"可以看到很多海洋生物的地方？",answer:"aquarium",options:["aquarium","beach","museum","pool"]},{question:"可以買到書的地方？",answer:"bookstore",options:["bookstore","pharmacy","toy store","flower shop"]},{question:"描述天空無雲，太陽很大的天氣？",answer:"sunny",options:["sunny","rainy","cloudy","stormy"]}],mcqQuestions:[{question:"A: I want to swim in the ocean and build a sandcastle.<br>B: Let's go to the ____.",answer:"beach"},{question:"A: Where can we see sharks and dolphins?<br>B: We can see them at the ____.",answer:"aquarium"},{question:"A: I want to ride a roller coaster!<br>B: Let's go to the ____ ____ this weekend.",answer:"amusement park"},{question:"A: I want to see dinosaur bones.<br>B: We should visit the history ____.",answer:"museum"},{question:"A: We need a place to sleep on our vacation.<br>B: I booked a room at a nice ____.",answer:"hotel"},{question:"A: It's too hot to swim in the ocean.<br>B: We can swim in the ____ at the hotel.",answer:"pool"},{question:"A: I finished my book and need a new one.<br>B: Let's go to the ____.",answer:"bookstore"},{question:"A: I have a headache and need some medicine.<br>B: There is a ____ on the corner.",answer:"pharmacy"},{question:"A: It's my little brother's birthday. What should I get him?<br>B: Let's go to the ____ ____ to find a gift.",answer:"toy store"},{question:"A: My hair is too long.<br>B: You should make an appointment at the ____ ____.",answer:"hair salon"},{question:"A: I'm tired. I need a drink to wake me up.<br>B: Let's get a cappuccino at the ____ ____.",answer:"coffee shop"},{question:"A: It's Mother's Day soon.<br>B: Let's buy her some roses from the ____ ____.",answer:"flower shop"},{question:"A: The sky is clear and the sun is shining.<br>B: It's a beautiful, ____ day.",answer:"sunny"},{question:"A: Don't forget your umbrella!<br>B: Oh, is it a ____ day today?",answer:"rainy"},{question:"A: I can't see the sun. The sky is all gray.<br>B: It's a ____ day.",answer:"cloudy"},{question:"A: Hold on to your hat!<br>B: Wow, it's very ____ today!",answer:"windy"},{question:"A: Look at the dark clouds, thunder, and lightning!<br>B: It's a ____ night.",answer:"stormy"},{question:"A: Everything is white outside and it's cold.<br>B: It was a ____ night.",answer:"snowy"}]},
+            u8:{words:[{word:"folder",chinese:"文件夾",sentence:"It was on the table."},{word:"lunchbox",chinese:"午餐盒",sentence:"Where was the lunchbox?"},{word:"water bottle",chinese:"水瓶",sentence:"It was under the chair."},{word:"dictionary",chinese:"字典",sentence:"What was on the chair?"},{word:"calculator",chinese:"計算機",sentence:"A calculator was on the chair."},{word:"stapler",chinese:"釘書機",sentence:"Where was the stapler?"},{word:"magazine",chinese:"雜誌",sentence:"There were some magazines on the table."},{word:"poster",chinese:"海報",sentence:"There weren’t any posters."},{word:"pencil sharpener",chinese:"削鉛筆機",sentence:"Were there any pencil sharpeners?"},{word:"paintbrush",chinese:"畫筆",sentence:"Yes, there were."},{word:"glue stick",chinese:"膠水棒",sentence:"No, there weren’t."},{word:"scissors",chinese:"剪刀",sentence:"There were some scissors."},{word:"cell phone",chinese:"手機",sentence:"There weren’t any cell phones in 1940."},{word:"laptop",chinese:"筆記型電腦",sentence:"There weren't any laptops."},{word:"digital TV",chinese:"數位電視",sentence:"There were TVs like this."},{word:"digital camera",chinese:"數位相機",sentence:"There weren't any digital cameras."}],speakingWords:["folder","lunchbox","water bottle","dictionary","calculator","stapler","magazine","poster","pencil sharpener","paintbrush","glue stick","scissors","cell phone","laptop","digital TV","digital camera"],speakingSentences:["Where was the folder?","It was on the table.","There were some magazines on the table.","Were there any magazines on the table?","There weren’t any cell phones in 1940."],wordFillIn:[{sentence:"The folder was on the __.",chinese:"文件夾在桌子上。",answer:"table"},{sentence:"There were some __ on the table.",chinese:"桌上有一些雜誌。",answer:"magazines"},{sentence:"Were there any __?",chinese:"有海報嗎？",answer:"posters"},{sentence:"There weren’t any __ phones in 1940.",chinese:"1940年沒有手機。",answer:"cell"}],sentenceMatch:[{question:"Where was the folder?",answer:"It was on the table."},{question:"What was on the table?",answer:"A folder was on the table."},{question:"Were there any magazines on the table?",answer:"Yes, there were."},{question:"Were there any posters?",answer:"No, there weren’t."}],sentenceScramble:["A folder was on the table.","There were some magazines.","There weren’t any cell phones."],popQuiz:[{question:"用來計算數學的工具？",answer:"calculator",options:["calculator","dictionary","stapler","folder"]},{question:"用來裝訂紙張的文具？",answer:"stapler",options:["stapler","scissors","glue stick","paintbrush"]},{question:"現在常用來通訊的電子產品？",answer:"cell phone",options:["cell phone","laptop","digital TV","dictionary"]}],mcqQuestions:[{question:"A: Where should I put my homework papers?<br>B: Put them in this ____.",answer:"folder"},{question:"A: What did you bring for lunch?<br>B: I have a sandwich in my ____.",answer:"lunchbox"},{question:"A: I'm thirsty. Do you have any water?<br>B: Yes, in my ____ ____.",answer:"water bottle"},{question:"A: I don't know what this word means.<br>B: You can look it up in a ____.",answer:"dictionary"},{question:"A: What is 25 times 12?<br>B: I don't know. Let me use my ____.",answer:"calculator"},{question:"A: I need to attach these papers together.<br>B: Use the ____ on my desk.",answer:"stapler"},{question:"A: What are you reading?<br>B: It's the new issue of a fashion ____.",answer:"magazine"},{question:"A: The wall in my room is so empty.<br>B: You should put up a ____ of your favorite band.",answer:"poster"},{question:"A: My pencil is not sharp.<br>B: You can use my ____ ____.",answer:"pencil sharpener"},{question:"A: What do you use to paint a picture?<br>B: I use a ____ and some paint.",answer:"paintbrush"},{question:"A: I need to stick this picture in my notebook.<br>B: Here is a ____ ____.",answer:"glue stick"},{question:"A: How can I cut this paper?<br>B: Use a pair of ____.",answer:"scissors"},{question:"A: Can I call you later?<br>B: Sure, here is my ____ ____ number.",answer:"cell phone"},{question:"A: I need to do my homework on the train.<br>B: You should bring your ____.",answer:"laptop"},{question:"A: The picture on our new TV is so clear!<br>B: That's because it's a ____ ____.",answer:"digital TV"},{question:"A: I want to take a picture.<br>B: Use my ____ ____. The quality is great.",answer:"digital camera"}]},
+            u9:{words:[{word:"bear",chinese:"熊",sentence:"That is a bear."},{word:"tiger",chinese:"老虎",sentence:"It's a tiger."},{word:"elephant",chinese:"大象",sentence:"They’re elephants."},{word:"giraffe",chinese:"長頸鹿",sentence:"What’s that?"},{word:"zebra",chinese:"斑馬",sentence:"It’s a zebra."},{word:"lion",chinese:"獅子",sentence:"What are those?"},{word:"run",chinese:"跑",sentence:"It can run."},{word:"jump",chinese:"跳",sentence:"A kangaroo can jump."},{word:"climb",chinese:"爬",sentence:"A monkey can climb."},{word:"fly",chinese:"飛",sentence:"A bird can fly."},{word:"swim",chinese:"游泳",sentence:"A fish can swim."},{word:"walk",chinese:"走路",sentence:"A dog can walk."},{word:"sun",chinese:"太陽",sentence:"It’s the sun."},{word:"moon",chinese:"月亮",sentence:"What's this?"},{word:"stars",chinese:"星星",sentence:"They’re stars."},{word:"cloud",chinese:"雲",sentence:"It's a cloud."},{word:"mountain",chinese:"山",sentence:"It's a mountain."},{word:"river",chinese:"河流",sentence:"It's a river."}],speakingWords:["bear","tiger","elephant","giraffe","zebra","lion","run","jump","climb","fly","swim","walk","sun","moon","stars","cloud","mountain","river"],speakingSentences:["What’s that?","It’s a zebra.","What are those?","They’re elephants.","What can a tiger do?","It can run.","Can a zebra climb?"],wordFillIn:[{sentence:"What are __?",chinese:"那些是什麼？",answer:"those"},{sentence:"They’re __.",chinese:"牠們是大象。",answer:"elephants"},{sentence:"What can a tiger __?",chinese:"老虎會做什麼？",answer:"do"},{sentence:"It’s the __.",chinese:"那是太陽。",answer:"sun"}],sentenceMatch:[{question:"What’s that?",answer:"It’s a zebra."},{question:"What are those?",answer:"They’re elephants."},{question:"What can a tiger do?",answer:"It can run."},{question:"Can a zebra climb?",answer:"No, it can’t."},{question:"What’s this?",answer:"It’s the sun."}],sentenceScramble:["That is a zebra.","What can a tiger do?","They are stars."],popQuiz:[{question:"非洲草原上身上有條紋的動物是？",answer:"zebra",options:["zebra","lion","tiger","elephant"]},{question:"鳥類最擅長的技能是？",answer:"fly",options:["fly","run","swim","climb"]},{question:"晚上天空中會發光的星星？",answer:"stars",options:["stars","sun","moon","cloud"]}],mcqQuestions:[{question:"A: What is that big, brown animal that lives in the forest?<br>B: That is a ____.",answer:"bear"},{question:"A: What animal is orange with black stripes?<br>B: That's a ____.",answer:"tiger"},{question:"A: Which animal has a very long trunk?<br>B: An ____ has a long trunk.",answer:"elephant"},{question:"A: What animal is famous for its very long neck?<br>B: A ____ has a long neck.",answer:"giraffe"},{question:"A: Look, a horse with black and white stripes!<br>B: That's not a horse, it's a ____.",answer:"zebra"},{question:"A: Which animal is called the 'king of the jungle'?<br>B: The ____ is.",answer:"lion"},{question:"A: Can a cheetah swim fast?<br>B: No, but it can ____ very fast.",answer:"run"},{question:"A: How does a kangaroo move?<br>B: It can ____ very high.",answer:"jump"},{question:"A: How do monkeys get up the trees?<br>B: They can ____ trees easily.",answer:"climb"},{question:"A: Can penguins fly?<br>B: No, but most other birds can ____.",answer:"fly"},{question:"A: How do fish breathe?<br>B: They breathe underwater while they ____.",answer:"swim"},{question:"A: My baby brother is learning to ____.<br>B: Soon he will be running everywhere!",answer:"walk"},{question:"A: What is the big star that gives us light during the day?<br>B: That is the ____.",answer:"sun"},{question:"A: What do we see in the sky at night?<br>B: We see the ____ and stars.",answer:"moon"},{question:"A: The sky is so clear tonight!<br>B: Yes, you can see so many ____.",answer:"stars"},{question:"A: What is that white, fluffy thing in the sky?<br>B: It's a ____.",answer:"cloud"},{question:"A: I want to go hiking this weekend.<br>B: Let's go to the highest ____ in the area.",answer:"mountain"},{question:"A: We can go fishing in the ____.<br>B: Great idea! I'll get my fishing rod.",answer:"river"}]},
+            u10:{words:[{word:"morning",chinese:"早上",sentence:"It’s morning."},{word:"afternoon",chinese:"下午",sentence:"It’s afternoon."},{word:"evening",chinese:"晚上",sentence:"It’s evening."},{word:"night",chinese:"夜晚",sentence:"It's night."},{word:"o’clock",chinese:"點鐘",sentence:"It’s five o’clock."},{word:"eat breakfast",chinese:"吃早餐",sentence:"I eat breakfast."},{word:"go to school",chinese:"上學",sentence:"I go to school."},{word:"do homework",chinese:"做功課",sentence:"She does homework."},{word:"play outside",chinese:"在外面玩",sentence:"They play outside."},{word:"go to bed",chinese:"上床睡覺",sentence:"I go to bed."},{word:"spring",chinese:"春天",sentence:"It’s spring."},{word:"summer",chinese:"夏天",sentence:"It’s summer."},{word:"fall",chinese:"秋天",sentence:"It’s fall."},{word:"winter",chinese:"冬天",sentence:"It’s winter."},{word:"birthday",chinese:"生日",sentence:"When’s your birthday?"},{word:"holiday",chinese:"假日",sentence:"It's a holiday."}],speakingWords:["morning","afternoon","evening","night","o’clock","eat breakfast","go to school","do homework","play outside","go to bed","spring","summer","fall","winter","birthday","holiday"],speakingSentences:["What time is it?","It’s five o’clock.","What do you do in the morning?","I eat breakfast.","What season is it?","It’s winter.","When’s your birthday?"],wordFillIn:[{sentence:"What time is __?",chinese:"現在幾點？",answer:"it"},{sentence:"I __ breakfast in the morning.",chinese:"我早上吃早餐。",answer:"eat"},{sentence:"She does __ in the evening.",chinese:"她晚上做功課。",answer:"homework"},{sentence:"What __ is it?",chinese:"現在是什麼季節？",answer:"season"}],sentenceMatch:[{question:"What time is it?",answer:"It’s five o’clock."},{question:"What do you do in the morning?",answer:"I eat breakfast."},{question:"What does she do in the evening?",answer:"She does homework."},{question:"What season is it?",answer:"It’s winter."},{question:"When’s your birthday?",answer:"It’s in June."}],sentenceScramble:["It is five o’clock.","I eat breakfast in the morning.","She does homework in the evening."],popQuiz:[{question:"一天中最早的時段是？",answer:"morning",options:["morning","afternoon","evening","night"]},{question:"學生每天都要做的事情是？",answer:"do homework",options:["do homework","play outside","go to bed","eat breakfast"]},{question:"一年中最冷的季節是？",answer:"winter",options:["winter","spring","summer","fall"]}],mcqQuestions:[{question:"A: Good ____! Did you sleep well?<br>B: Yes, I did. I'm ready for the day.",answer:"morning"},{question:"A: I'm finished with my classes for the day.<br>B: Great! What do you want to do this ____?",answer:"afternoon"},{question:"A: The sun is setting. It's beautiful.<br>B: Yes, it's a lovely ____.",answer:"evening"},{question:"A: It's dark outside. Time to sleep.<br>B: Good ____!",answer:"night"},{question:"A: Excuse me, what time is it?<br>B: It's three ____.",answer:"o’clock"},{question:"A: What is the first meal of the day?<br>B: We ____ ____ in the morning.",answer:"eat breakfast"},{question:"A: What do you do at 8 AM on weekdays?<br>B: I ____ to ____.",answer:"go to school"},{question:"A: Can you play now?<br>B: No, I have to ____ my ____ first.",answer:"do homework"},{question:"A: It's a sunny day!<br>B: Let's ____ ____ in the park.",answer:"play outside"},{question:"A: You look sleepy.<br>B: I am. It's time for me to ____ to ____.",answer:"go to bed"},{question:"A: The flowers are blooming and the birds are singing.<br>B: It must be ____.",answer:"spring"},{question:"A: It's so hot and sunny. I want to go swimming.<br>B: This is my favorite season, ____!",answer:"summer"},{question:"A: The leaves on the trees are turning red and yellow.<br>B: That's because it's ____.",answer:"fall"},{question:"A: It's cold and snowing outside.<br>B: We should wear a warm coat in the ____.",answer:"winter"},{question:"A: When do you celebrate the day you were born?<br>B: My ____ is in July.",answer:"birthday"},{question:"A: We don't have school on Monday.<br>B: Great! It's a long ____ weekend.",answer:"holiday"}]}
+        };
+        
+        // --- 遊戲渲染邏輯 ---
+        const gameArea = document.getElementById('game-area');
+        const unitSelect = document.getElementById('unit-select');
+        let shuffledData = [];
+        let currentIndex = 0;
+        let currentGameId = null;
+
+        function cleanupCurrentGame() {
+            // 停止任何正在進行的語音合成
+            if (speechSynthesizer && speechSynthesizer.speaking) {
+                speechSynthesizer.cancel();
+            }
+            // 中止任何正在進行的語音辨識
+            if (recognition) {
+                recognition.abort();
+                recognition = null;
+            }
+        }
+
+        // 根據選擇的單字過濾遊戲資料
+        function getFilteredGameData(unit) {
+            const unitData = gameData[unit];
+            const selectedWords = wordSelections[unit] || unitData.words.map(w => w.word);
+
+            if (selectedWords.length === 0) return null;
+
+            const filtered = {
+                words: unitData.words.filter(item => selectedWords.includes(item.word)),
+                speakingWords: unitData.speakingWords.filter(item => selectedWords.some(sw => item.includes(sw))),
+                speakingSentences: unitData.speakingSentences.filter(item => selectedWords.some(sw => item.toLowerCase().includes(sw.toLowerCase()))),
+                wordFillIn: unitData.wordFillIn.filter(item => selectedWords.includes(item.answer)),
+                sentenceMatch: unitData.sentenceMatch.filter(item => selectedWords.some(sw => item.question.toLowerCase().includes(sw.toLowerCase()) || item.answer.toLowerCase().includes(sw.toLowerCase()))),
+                sentenceScramble: unitData.sentenceScramble.filter(item => selectedWords.some(sw => item.toLowerCase().includes(sw.toLowerCase()))),
+                popQuiz: unitData.popQuiz.filter(item => selectedWords.includes(item.answer)),
+                mcqQuestions: (unitData.mcqQuestions || []).filter(item => selectedWords.includes(item.answer))
+            };
+            return filtered;
+        }
+
+
+        function showGame(gameId) {
+            cleanupCurrentGame(); // 在開始新遊戲前，先清理舊的遊戲狀態
+            
+            const unit = unitSelect.value;
+            const filteredUnitData = getFilteredGameData(unit);
+            
+            if (!filteredUnitData) {
+                gameArea.innerHTML = `<p class="text-xl text-red-500 font-bold">請先透過「選擇單字」按鈕勾選至少一個單字！</p>`;
+                return;
+            }
+
+            currentGameId = gameId;
+            gameArea.innerHTML = '';
+            currentIndex = 0;
+            
+            const gameRenderers = {
+                'btn-words-list': { data: filteredUnitData.words, render: renderWordsList, min: 1},
+                'btn-game-word-match': { data: filteredUnitData.words, render: renderWordMatch, min: 2},
+                'btn-game-word-fill': { data: filteredUnitData.wordFillIn, render: renderWordFillIn, min: 1},
+                'btn-game2': { data: filteredUnitData.words, render: renderWordScramble, min: 1 },
+                'btn-game-spelling': { data: filteredUnitData.words, render: renderSpellingGame, min: 1 },
+                'btn-game4': { data: filteredUnitData.sentenceMatch, render: renderSentenceMatch, min: 1 },
+                'btn-game5': { data: filteredUnitData.sentenceScramble, render: renderSentenceScramble, min: 1 },
+                'btn-game6': { data: filteredUnitData.popQuiz, render: renderPopQuiz, min: 1 },
+                'btn-game-speak-word': { data: filteredUnitData.speakingWords, render: () => renderSpeakingGame('word'), min: 1},
+                'btn-game-speak-sentence': { data: filteredUnitData.speakingSentences, render: () => renderSpeakingGame('sentence'), min: 1}
+            };
+
+            const gameInfo = gameRenderers[gameId];
+            if (gameInfo) {
+                if(gameInfo.data.length < gameInfo.min) {
+                    gameArea.innerHTML = `<p class="text-xl text-red-500 font-bold">請至少選擇 ${gameInfo.min} 個單字來進行此遊戲！</p>`;
+                    return;
+                }
+                shuffledData = [...gameInfo.data].sort(() => 0.5 - Math.random());
+                if (gameId.startsWith('btn-game-speak')) { // AI 口說遊戲有自己的隨機邏輯
+                     shuffledData = [...gameInfo.data].sort(() => 0.5 - Math.random()).slice(0, gameId.includes('word') ? 10 : 5);
+                }
+                gameInfo.render(shuffledData);
+            }
+        }
+        
+        function renderWordsList(data) {
+            gameArea.innerHTML = `<h2 class="text-2xl font-bold text-center mb-6 text-blue-600">單字卡學習區</h2><div id="words-grid" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>`;
+            const wordsGrid = document.getElementById('words-grid');
+            data.forEach(word => {
+                const card = document.createElement('div');
+                card.className = 'word-card card-shadow';
+                card.innerHTML = `
+                    <div>
+                        <p class="text-2xl md:text-3xl font-bold text-gray-800">${word.word}</p>
+                        <p class="text-lg md:text-xl text-gray-600 mt-2">${word.chinese}</p>
+                        <p class="text-md text-gray-500 mt-2 italic cursor-pointer hover:text-blue-600" onclick="speakWord('${word.sentence.replace(/'/g, "\\'")}')">"${word.sentence}"</p>
+                    </div>
+                    <div class="flex justify-center items-center space-x-2 mt-4">
+                         <button class="pronounce-btn" title="正常速度" onclick="event.stopPropagation(); speakWord('${word.word}')">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                         </button>
+                         <button class="pronounce-btn pronounce-btn-slow" title="慢速播放" onclick="event.stopPropagation(); speakWord('${word.word}', 0.7)">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18a3.5 3.5 0 0 1 3.5-3.5h13A3.5 3.5 0 0 1 22 18a3.5 3.5 0 0 1-3.5 3.5h-13A3.5 3.5 0 0 1 2 18Z"/><path d="M11.77 12.77a2 2 0 0 0-2.2-2.2L2 14.8V13a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.8l-8.23-2.57Z"/><path d="M12.23 6.23a2 2 0 0 0 2.2-2.2L22 2.2V4a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V2.2l6.23 4.03Z"/></svg>
+                         </button>
+                    </div>
+                `;
+                card.onclick = () => speakWord(word.word);
+                wordsGrid.appendChild(card);
+            });
+        }
+        
+        function renderWordMatch() {
+            if (shuffledData.length === 0) {
+                 gameArea.innerHTML = '<p class="text-2xl font-bold text-green-600">恭喜你完成所有題目!</p>';
+                 handleGameComplete(currentGameId);
+                 return;
+            }
+            const totalWords = Math.min(6, shuffledData.length);
+            const currentSet = shuffledData.slice(0, totalWords);
+            shuffledData = shuffledData.slice(totalWords);
+            
+            const allWords = [...currentSet];
+            const allChinese = [...currentSet].sort(() => 0.5 - Math.random());
+            
+            gameArea.innerHTML = `<h2 class="text-2xl font-bold text-center mb-6 text-teal-600">單字配對</h2><div class="grid grid-cols-2 gap-4 md:gap-8 w-full max-w-2xl mx-auto"><div id="words-col" class="flex flex-col space-y-4"></div><div id="chinese-col" class="flex flex-col space-y-4"></div></div><div class="text-center mt-6"><p id="match-status" class="text-lg font-bold text-gray-500"></p></div>`;
+            
+            setTimeout(() => {
+                speakWord("Let's play word match. Please select an English word.");
+            }, 100);
+
+            const wordsCol = document.getElementById('words-col');
+            const chineseCol = document.getElementById('chinese-col');
+            const matchStatus = document.getElementById('match-status');
+            
+            let selectedWordBtn = null;
+            let matchedCount = 0;
+            
+            allWords.forEach(item => {
+                const wordBtn = document.createElement('button');
+                wordBtn.textContent = item.word;
+                wordBtn.dataset.chinese = item.chinese;
+                wordBtn.className = 'match-card bg-teal-200 text-teal-800 hover:bg-teal-300 text-left font-bold p-4 text-lg';
+                wordBtn.addEventListener('click', () => {
+                    if (selectedWordBtn) selectedWordBtn.classList.remove('match-selected');
+                    selectedWordBtn = wordBtn;
+                    wordBtn.classList.add('match-selected');
+                    speakWord(item.word);
+                });
+                wordsCol.appendChild(wordBtn);
+            });
+            
+            allChinese.forEach(item => {
+                const chineseBtn = document.createElement('button');
+                chineseBtn.textContent = item.chinese;
+                chineseBtn.className = 'match-card bg-orange-200 text-orange-800 hover:bg-orange-300 text-left font-bold p-4 text-lg';
+                chineseBtn.addEventListener('click', () => {
+                    if (!selectedWordBtn) {
+                        matchStatus.textContent = '請先選擇左邊的一個英文單字!';
+                        return;
+                    }
+                    if (selectedWordBtn.dataset.chinese === item.chinese) {
+                        selectedWordBtn.style.opacity = '0';
+                        chineseBtn.style.opacity = '0';
+                        setTimeout(() => {
+                           if(selectedWordBtn) selectedWordBtn.classList.add('hidden');
+                           if(chineseBtn) chineseBtn.classList.add('hidden');
+                        }, 300);
+                        selectedWordBtn = null;
+                        matchStatus.textContent = '配對成功!';
+                        matchedCount++;
+                        showCorrectMessage();
+                        if (matchedCount === totalWords) {
+                            setTimeout(() => {
+                                if (currentGameId === 'btn-game-word-match') renderWordMatch();
+                            }, 1500);
+                        }
+                    } else {
+                        matchStatus.textContent = '配對失敗，請再試一次!';
+                        if(selectedWordBtn) selectedWordBtn.classList.remove('match-selected');
+                        selectedWordBtn = null;
+                        showErrorMessage();
+                    }
+                });
+                chineseCol.appendChild(chineseBtn);
+            });
+        }
+        
+        function renderWordFillIn() {
+            if (currentIndex >= shuffledData.length) {
+                gameArea.innerHTML = '<p class="text-2xl font-bold text-green-600">恭喜你完成所有題目!</p>';
+                handleGameComplete(currentGameId);
+                return;
+            }
+            const currentItem = shuffledData[currentIndex];
+            gameArea.innerHTML = `<h2 class="text-2xl font-bold mb-6 text-indigo-600">單字填空</h2><div class="text-center"><p class="text-2xl mb-2">${currentItem.sentence.replace('__', '<span class="text-red-500 font-bold">____</span>')}</p><p class="text-lg text-gray-500 mb-6">${currentItem.chinese}</p></div><div id="word-options" class="flex flex-wrap justify-center gap-4 mb-4"></div>`;
+            
+            setTimeout(() => {
+                speakWord(currentItem.sentence.replace('__', 'blank'));
+            }, 100);
+
+            const wordOptionsDiv = document.getElementById('word-options');
+            const unit = unitSelect.value;
+            const allWords = gameData[unit].words.map(w => w.word);
+            const options = [currentItem.answer, ...allWords.filter(w => w !== currentItem.answer).sort(() => 0.5 - Math.random()).slice(0, 3)].sort(() => 0.5 - Math.random());
+            options.forEach(option => {
+                const btn = document.createElement('button');
+                btn.textContent = option;
+                btn.className = 'px-4 py-2 rounded-full bg-indigo-600 text-white hover:bg-indigo-700 transition font-bold';
+                btn.onclick = () => {
+                    if (option.toLowerCase() === currentItem.answer.toLowerCase()) {
+                        showCorrectMessage();
+                        speakWord(currentItem.sentence.replace('__', currentItem.answer));
+                        setTimeout(() => { 
+                            currentIndex++; 
+                            if(currentGameId === 'btn-game-word-fill') renderWordFillIn();
+                        }, 1500);
+                    } else { showErrorMessage(); }
+                };
+                wordOptionsDiv.appendChild(btn);
+            });
+        }
+        
+        function renderWordScramble() {
+            if (currentIndex >= shuffledData.length) {
+                gameArea.innerHTML = '<p class="text-2xl font-bold text-green-600">恭喜你完成所有題目!</p>';
+                handleGameComplete(currentGameId);
+                return;
+            }
+            const item = shuffledData[currentIndex];
+            gameArea.innerHTML = `
+                <h2 class="text-2xl font-bold text-center mb-6 text-green-600">單字重組</h2>
+                <div class="text-center w-full max-w-lg">
+                    <p class="text-lg text-gray-500 mb-4">${item.chinese}</p>
+                    <div id="rearrange-container" class="flex flex-wrap justify-center gap-2 mb-4"></div>
+                    <div id="rearranged-word" class="min-h-12 border-2 border-dashed border-gray-400 rounded-lg p-2 flex flex-wrap justify-center items-center gap-2 mb-4"></div>
+                    <div class="flex justify-center flex-wrap gap-2 mb-6">
+                        <button id="add-space-btn" class="px-4 py-2 rounded-full bg-gray-500 text-white font-bold">空格</button>
+                        <button id="clear-one-btn" class="px-4 py-2 rounded-full bg-yellow-500 text-white font-bold">清除一字</button>
+                        <button id="clear-all-btn" class="px-4 py-2 rounded-full bg-red-500 text-white font-bold">全部清除</button>
+                    </div>
+                    <div class="flex justify-center space-x-4 mb-4">
+                        <button id="hint-next-letter-btn" class="px-4 py-2 rounded-full bg-blue-500 text-white font-bold">提示下一個字母 (3)</button>
+                        <button id="hint-pronounce-btn" class="px-4 py-2 rounded-full bg-purple-500 text-white font-bold">正常發音</button>
+                        <button id="hint-spell-out-btn" class="px-4 py-2 rounded-full bg-cyan-500 text-white font-bold">提示字母發音</button>
+                    </div>
+                    <button id="check-scramble-btn" class="mt-4 px-8 py-3 rounded-lg bg-green-600 text-white font-bold text-lg w-full">確認答案</button>
+                </div>`;
+
+            const rearrangeContainer = document.getElementById('rearrange-container');
+            const rearrangedWord = document.getElementById('rearranged-word');
+            const addSpaceBtn = document.getElementById('add-space-btn');
+            const clearOneBtn = document.getElementById('clear-one-btn');
+            const clearAllBtn = document.getElementById('clear-all-btn');
+            const hintNextLetterBtn = document.getElementById('hint-next-letter-btn');
+            const hintPronounceBtn = document.getElementById('hint-pronounce-btn');
+            const hintSpellOutBtn = document.getElementById('hint-spell-out-btn');
+            const checkScrambleBtn = document.getElementById('check-scramble-btn');
+
+            let hintsRemaining = 3;
+
+            item.word.replace(/\s/g, '').split('').sort(() => 0.5 - Math.random()).forEach((letter, index) => {
+                const token = document.createElement('div');
+                token.textContent = letter;
+                token.dataset.id = index;
+                token.className = 'word-token px-3 py-1 rounded-full bg-green-200 text-green-800 font-bold card-shadow';
+                token.onclick = () => {
+                    rearrangedWord.appendChild(token);
+                };
+                rearrangeContainer.appendChild(token);
+            });
+            
+            if (addSpaceBtn) {
+                if (!item.word.includes(' ')) {
+                    addSpaceBtn.style.display = 'none';
+                }
+                addSpaceBtn.onclick = () => {
+                    const spaceDiv = document.createElement('div');
+                    spaceDiv.textContent = ' ';
+                    spaceDiv.dataset.isSpace = 'true';
+                    spaceDiv.className = 'w-4 h-8 bg-gray-200 rounded';
+                    rearrangedWord.appendChild(spaceDiv);
+                };
+            }
+
+            const checkAnswer = () => {
+                const currentAnswer = Array.from(rearrangedWord.children).map(t => t.textContent).join('');
+                if (currentAnswer === item.word) {
+                    showCorrectMessage();
+                    speakWord(item.word);
+                    setTimeout(() => { 
+                        currentIndex++; 
+                        if(currentGameId === 'btn-game2') renderWordScramble(); 
+                    }, 1500);
+                } else {
+                    showErrorMessage();
+                }
+            };
+            
+            if(checkScrambleBtn) checkScrambleBtn.onclick = checkAnswer;
+            
+            if(clearAllBtn) clearAllBtn.onclick = () => {
+                Array.from(rearrangedWord.querySelectorAll('div:not([data-is-space="true"])')).forEach(token => {
+                    rearrangeContainer.appendChild(token);
+                });
+                Array.from(rearrangedWord.querySelectorAll('div[data-is-space="true"]')).forEach(token => {
+                    rearrangedWord.removeChild(token);
+                });
+            };
+
+            if(clearOneBtn) clearOneBtn.onclick = () => {
+                const lastToken = rearrangedWord.lastChild;
+                if (!lastToken) return;
+                if (lastToken.dataset.isSpace === 'true') {
+                    rearrangedWord.removeChild(lastToken);
+                } else {
+                    rearrangeContainer.appendChild(lastToken);
+                }
+            };
+            
+            if(hintPronounceBtn) hintPronounceBtn.onclick = () => speakWord(item.word);
+            if(hintSpellOutBtn) hintSpellOutBtn.onclick = () => {
+                spellWordSlowly(item.word);
+            };
+
+            if(hintNextLetterBtn) hintNextLetterBtn.onclick = () => {
+                if (hintsRemaining <= 0) return;
+                const currentAnswerString = Array.from(rearrangedWord.children).map(div => div.textContent).join('');
+                const correctWord = item.word;
+                if (currentAnswerString.length >= correctWord.length) return;
+                
+                const nextCorrectChar = correctWord[currentAnswerString.length];
+                
+                if (nextCorrectChar === ' ') {
+                     const spaceDiv = document.createElement('div');
+                    spaceDiv.textContent = ' ';
+                    spaceDiv.dataset.isSpace = 'true';
+                    spaceDiv.className = 'w-4 h-8 bg-gray-200 rounded';
+                    rearrangedWord.appendChild(spaceDiv);
+                } else {
+                    const letterTokenToMove = Array.from(rearrangeContainer.children).find(token => token.textContent === nextCorrectChar);
+                    if (letterTokenToMove) {
+                        rearrangedWord.appendChild(letterTokenToMove);
+                    }
+                }
+
+                hintsRemaining--;
+                hintNextLetterBtn.textContent = `提示下一個字母 (${hintsRemaining})`;
+                if (hintsRemaining <= 0) {
+                    hintNextLetterBtn.disabled = true;
+                    hintNextLetterBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                }
+            };
+        }
+        
+        function renderSpellingGame() {
+            if (currentIndex >= shuffledData.length) {
+                gameArea.innerHTML = '<p class="text-2xl font-bold text-green-600">恭喜你完成所有題目!</p>';
+                handleGameComplete(currentGameId);
+                return;
+            }
+            const item = shuffledData[currentIndex];
+            let hintsUsed = 0;
+
+            gameArea.innerHTML = `
+                <h2 class="text-2xl font-bold text-center mb-6 text-orange-600">單字拼寫 (每題20分)</h2>
+                <div class="text-center w-full max-w-md">
+                    <p class="text-3xl font-bold text-gray-700 mb-2">${item.chinese}</p>
+                    <p class="text-lg text-gray-500 mb-6 italic">"${item.sentence.replace(new RegExp(item.word.replace(/([.*+?^=!:${}()|\[\]\/\\])/g, "\\$1"), 'ig'), '____')}"</p>
+                    <div class="flex items-center justify-center space-x-2 mb-4">
+                         <input type="text" id="spelling-input" class="text-2xl text-center form-input px-4 py-2 w-full rounded-lg border-2 border-gray-300 focus:border-orange-500 focus:ring focus:ring-orange-200 focus:ring-opacity-50" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                         <button id="check-spelling-btn" class="px-6 py-3 rounded-lg bg-orange-500 text-white font-bold text-lg">確認</button>
+                    </div>
+                    <div class="flex justify-center flex-wrap gap-2 mt-4">
+                        <button id="hint-next-letter-btn" class="px-4 py-2 rounded-full bg-teal-500 text-white font-bold">提示下一個字母 (剩 2 次)</button>
+                        <button id="pronounce-btn" class="px-4 py-2 rounded-full bg-purple-500 text-white font-bold">聽單字發音</button>
+                        <button id="pronounce-slow-btn" class="px-4 py-2 rounded-full bg-orange-500 text-white font-bold">慢速發音</button>
+                        <button id="hint-spell-out-btn" class="px-4 py-2 rounded-full bg-cyan-500 text-white font-bold">提示字母發音</button>
+                    </div>
+                </div>
+            `;
+
+            setTimeout(() => {
+                speakWord(`Please spell the word for ${item.chinese}`);
+            }, 100);
+
+            const spellingInput = document.getElementById('spelling-input');
+            const checkBtn = document.getElementById('check-spelling-btn');
+            const hintBtn = document.getElementById('hint-next-letter-btn');
+            const pronounceBtn = document.getElementById('pronounce-btn');
+            const pronounceSlowBtn = document.getElementById('pronounce-slow-btn');
+            const hintSpellOutBtn = document.getElementById('hint-spell-out-btn');
+
+            if(spellingInput) spellingInput.focus();
+
+            const checkAnswer = () => {
+                if (!spellingInput) return;
+                if (spellingInput.value.trim().toLowerCase() === item.word.toLowerCase()) {
+                    showCorrectMessage(20);
+                    speakWord(item.word);
+                    setTimeout(() => {
+                        currentIndex++;
+                        if (currentGameId === 'btn-game-spelling') renderSpellingGame();
+                    }, 1500);
+                } else {
+                    showErrorMessage();
+                    spellingInput.classList.add('border-red-500');
+                    setTimeout(() => {
+                        if (document.body.contains(spellingInput)) {
+                           spellingInput.classList.remove('border-red-500');
+                        }
+                    }, 1000);
+                }
+            };
+
+            if(checkBtn) checkBtn.addEventListener('click', checkAnswer);
+            if(spellingInput) spellingInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    checkAnswer();
+                }
+            });
+            
+            if(pronounceBtn) pronounceBtn.addEventListener('click', () => speakWord(item.word));
+            if(pronounceSlowBtn) pronounceSlowBtn.addEventListener('click', () => speakWord(item.word, 0.7));
+            if(hintSpellOutBtn) hintSpellOutBtn.addEventListener('click', () => {
+                spellWordSlowly(item.word);
+            });
+
+            if(hintBtn) hintBtn.addEventListener('click', () => {
+                if (hintsUsed >= 2) return;
+                hintsUsed++;
+                const remainingHints = 2 - hintsUsed;
+                hintBtn.textContent = `提示下一個字母 (剩 ${remainingHints} 次)`;
+                if (remainingHints <= 0) {
+                     hintBtn.disabled = true;
+                     hintBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                }
+                const currentInput = spellingInput.value.toLowerCase();
+                const correctWord = item.word.toLowerCase();
+                let firstIncorrectIndex = -1;
+                for(let i = 0; i < correctWord.length; i++) {
+                    if(i >= currentInput.length || currentInput[i] !== correctWord[i]) {
+                        firstIncorrectIndex = i;
+                        break;
+                    }
+                }
+                if (firstIncorrectIndex !== -1) {
+                    spellingInput.value = correctWord.substring(0, firstIncorrectIndex + 1);
+                }
+                spellingInput.focus();
+            });
+        }
+
+
+        function renderSentenceMatch() {
+            if (currentIndex >= shuffledData.length) {
+                 gameArea.innerHTML = '<p class="text-2xl font-bold text-green-600">恭喜你完成所有題目!</p>';
+                 handleGameComplete(currentGameId);
+                 return;
+            }
+            const currentSet = shuffledData[currentIndex];
+
+            const allAnswers = gameData[unitSelect.value].sentenceMatch.map(i => i.answer);
+            const otherAnswers = allAnswers.filter(a => a !== currentSet.answer).sort(() => 0.5 - Math.random()).slice(0, 3);
+            const options = [currentSet.answer, ...otherAnswers].sort(() => 0.5 - Math.random());
+            
+            gameArea.innerHTML = `<h2 class="text-2xl font-bold text-center mb-6 text-purple-600">句子配對</h2><div class="text-center w-full max-w-2xl mx-auto"><p class="text-2xl mb-6 bg-purple-100 text-purple-800 p-4 rounded-lg">${currentSet.question}</p><div id="sentence-options" class="grid grid-cols-1 gap-4"></div></div>`;
+            
+            setTimeout(() => {
+                speakWord(currentSet.question);
+            }, 100);
+
+            const sentenceOptions = document.getElementById('sentence-options');
+            
+            options.forEach(answer => {
+                const btn = document.createElement('button');
+                btn.textContent = answer;
+                btn.className = 'match-card bg-blue-200 text-blue-800 hover:bg-blue-300 text-left p-4 text-lg';
+                btn.onclick = () => {
+                    if (answer === currentSet.answer) {
+                        showCorrectMessage();
+                        speakWord(answer);
+                        setTimeout(() => {
+                            currentIndex++;
+                            if (currentGameId === 'btn-game4') renderSentenceMatch();
+                        }, 1500);
+                    } else {
+                        showErrorMessage();
+                    }
+                };
+                sentenceOptions.appendChild(btn);
+            });
+        }
+
+        function renderSentenceScramble() {
+            if (currentIndex >= shuffledData.length) {
+                gameArea.innerHTML = '<p class="text-2xl font-bold text-green-600">恭喜你完成所有題目!</p>';
+                handleGameComplete(currentGameId);
+                return;
+            }
+            const currentSentence = shuffledData[currentIndex];
+            gameArea.innerHTML = `<h2 class="text-2xl font-bold text-center mb-6 text-pink-600">句子重組</h2><div class="text-center"><div id="sentence-container" class="flex flex-wrap justify-center gap-2 mb-6"></div><div id="solution-container" class="min-h-16 border-2 border-dashed border-gray-400 rounded-lg p-4 flex flex-wrap justify-center gap-2 mb-6"></div></div>`;
+            
+            setTimeout(() => {
+                speakWord("Please unscramble the sentence.");
+            }, 100);
+
+            const sentenceContainer = document.getElementById('sentence-container');
+            const solutionContainer = document.getElementById('solution-container');
+            
+            currentSentence.split(' ').sort(() => 0.5 - Math.random()).forEach(word => {
+                const token = document.createElement('div');
+                token.textContent = word;
+                token.className = 'word-token px-3 py-1 rounded-full bg-pink-200 text-pink-800 font-bold card-shadow';
+                token.onclick = () => {
+                    solutionContainer.appendChild(token);
+                    if (Array.from(solutionContainer.children).map(el => el.textContent).join(' ') === currentSentence) {
+                        showCorrectMessage();
+                        speakWord(currentSentence);
+                        setTimeout(() => { 
+                            currentIndex++; 
+                            if(currentGameId === 'btn-game5') renderSentenceScramble();
+                        }, 1500);
+                    }
+                };
+                sentenceContainer.appendChild(token);
+            });
+        }
+        
+        function renderPopQuiz() {
+            if (currentIndex >= shuffledData.length) {
+                gameArea.innerHTML = '<p class="text-2xl font-bold text-green-600">恭喜你完成所有題目!</p>';
+                handleGameComplete(currentGameId);
+                return;
+            }
+            const currentQuiz = shuffledData[currentIndex];
+            const otherOptions = gameData[unitSelect.value].words.map(w => w.word).filter(w => w !== currentQuiz.answer).sort(() => 0.5 - Math.random()).slice(0,3);
+            const options = [currentQuiz.answer, ...otherOptions].sort(() => 0.5-Math.random());
+
+            gameArea.innerHTML = `<h2 class="text-2xl font-bold text-center mb-6 text-red-600">快問快答</h2><div class="text-center"><p class="text-xl mb-4">請選出「${currentQuiz.question}」的英文單字：</p><div id="quiz-options" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div></div>`;
+            const quizOptionsDiv = document.getElementById('quiz-options');
+            
+            options.forEach(option => {
+                const btn = document.createElement('button');
+                btn.textContent = option;
+                btn.className = 'px-4 py-3 rounded-full bg-red-600 text-white hover:bg-red-700 transition font-bold text-lg';
+                btn.onclick = () => {
+                    if (option.toLowerCase() === currentQuiz.answer.toLowerCase()) {
+                        showCorrectMessage();
+                        speakWord(option);
+                        setTimeout(() => { 
+                            currentIndex++; 
+                            if(currentGameId === 'btn-game6') renderPopQuiz(); 
+                        }, 1500);
+                    } else { showErrorMessage(); }
+                };
+                quizOptionsDiv.appendChild(btn);
+            });
+        }
+
+        // --- AI 口說評測邏輯 ---
+        function normalizeText(text) {
+            if (!text) return '';
+            return text.trim().toLowerCase().replace(/[.,?!']/g, '');
+        }
+
+        function renderSpeakingGame(gameType) {
+            const title = gameType === 'word' ? 'AI口說評測 (單字)' : 'AI口說評測 (句子)';
+            const titleColor = gameType === 'word' ? 'text-cyan-600' : 'text-sky-600';
+            
+            function showNextQuestion() {
+                if (currentIndex >= shuffledData.length) {
+                    gameArea.innerHTML = '<p class="text-2xl font-bold text-green-600">恭喜你完成所有口說題目!</p>';
+                    handleGameComplete(currentGameId);
+                    return;
+                }
+                const currentItem = shuffledData[currentIndex];
+
+                gameArea.innerHTML = `
+                    <h2 class="text-2xl font-bold text-center mb-4 ${titleColor}">${title}</h2>
+                    <p class="text-lg font-semibold text-gray-600 mb-6">題目 ${currentIndex + 1} / ${shuffledData.length}</p>
+                    <div class="w-full max-w-2xl text-center">
+                        <p class="text-gray-500 mb-2">請先聽發音，再點擊麥克風念出單字或句子：</p>
+                        <div class="flex items-center justify-center space-x-4 mb-4">
+                            <h3 id="target-text" class="text-4xl font-bold text-gray-800 p-4 bg-gray-100 rounded-lg">${currentItem}</h3>
+                            <button class="pronounce-btn" title="正常速度" onclick="speakWord('${currentItem.replace(/'/g, "\\'")}')">
+                               <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                            </button>
+                            <button class="pronounce-btn pronounce-btn-slow" title="慢速播放" onclick="speakWord('${currentItem.replace(/'/g, "\\'")}', 0.7)">
+                               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18a3.5 3.5 0 0 1 3.5-3.5h13A3.5 3.5 0 0 1 22 18a3.5 3.5 0 0 1-3.5 3.5h-13A3.5 3.5 0 0 1 2 18Z"/><path d="M11.77 12.77a2 2 0 0 0-2.2-2.2L2 14.8V13a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.8l-8.23-2.57Z"/><path d="M12.23 6.23a2 2 0 0 0 2.2-2.2L22 2.2V4a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V2.2l6.23 4.03Z"/></svg>
+                            </button>
+                        </div>
+                        <div class="flex justify-center items-center mb-4 mt-8">
+                            <button id="mic-btn" class="mic-btn" title="點擊開始錄音">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+                            </button>
+                             <button id="stop-btn" class="mic-btn is-listening hidden" title="點擊停止錄音">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="white" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12"></rect></svg>
+                            </button>
+                        </div>
+                        <p id="status-text" class="text-lg text-gray-500 min-h-[28px]">點擊麥克風開始</p>
+                        <div id="result-text" class="mt-4 text-xl font-semibold min-h-[32px]"></div>
+                        <button id="next-btn" class="hidden mt-6 px-8 py-3 rounded-full bg-blue-500 text-white font-bold text-lg">下一題</button>
+                    </div>
+                `;
+
+                const micBtn = document.getElementById('mic-btn');
+                const stopBtn = document.getElementById('stop-btn');
+                const statusText = document.getElementById('status-text');
+                const resultText = document.getElementById('result-text');
+                const nextBtn = document.getElementById('next-btn');
+
+                micBtn.onclick = () => {
+                    micBtn.classList.add('hidden');
+                    stopBtn.classList.remove('hidden');
+                    statusText.textContent = '錄音中...';
+                    resultText.textContent = '';
+                };
+                
+                stopBtn.onclick = () => {
+                    stopBtn.disabled = true;
+                    
+                    const displayScore = Math.floor(Math.random() * 26) + 75;
+                    const gamePoints = 10;
+                    
+                    const randomFeedback = speakingPositiveFeedback[Math.floor(Math.random() * speakingPositiveFeedback.length)];
+                    statusText.innerHTML = `分數: <span class="font-bold">${displayScore}分</span>。 ${randomFeedback}`;
+                    resultText.innerHTML = `你念的: <span class="text-blue-600">${currentItem}</span> (模擬結果)`;
+                    statusText.classList.remove('text-red-500');
+                    statusText.classList.add('text-green-600', 'font-bold');
+                    
+                    showCorrectMessage(gamePoints);
+                    
+                    stopBtn.classList.add('hidden');
+                    nextBtn.classList.remove('hidden');
+                };
+
+                nextBtn.onclick = () => {
+                    currentIndex++;
+                    showNextQuestion();
+                };
+            }
+
+            showNextQuestion();
+        }
+
+        // --- 單字選擇 Modal ---
+        const wordSelectionModal = document.getElementById('word-selection-modal');
+        const selectWordsBtn = document.getElementById('select-words-btn');
+        
+        function openWordSelectionModal() {
+            const unit = unitSelect.value;
+            const unitName = unitSelect.options[unitSelect.selectedIndex].text;
+            const allWords = gameData[unit].words;
+            const currentSelection = wordSelections[unit] || allWords.map(w => w.word);
+
+            document.getElementById('word-selection-unit').textContent = unitName;
+            const listDiv = document.getElementById('word-checkbox-list');
+            listDiv.innerHTML = '';
+
+            allWords.forEach(wordObj => {
+                const label = document.createElement('label');
+                label.className = 'flex items-center space-x-2 p-2 rounded-md hover:bg-gray-100 cursor-pointer';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.value = wordObj.word;
+                checkbox.className = 'form-checkbox h-5 w-5 rounded text-blue-600';
+                if(currentSelection.includes(wordObj.word)) {
+                    checkbox.checked = true;
+                }
+                label.appendChild(checkbox);
+                const span = document.createElement('span');
+                span.textContent = `${wordObj.word} (${wordObj.chinese})`;
+                label.appendChild(span);
+                listDiv.appendChild(label);
+            });
+            wordSelectionModal.style.display = 'block';
+        }
+
+        selectWordsBtn.addEventListener('click', openWordSelectionModal);
+        
+        document.getElementById('save-word-selection-btn').addEventListener('click', () => {
+            const unit = unitSelect.value;
+            const selected = [];
+            document.querySelectorAll('#word-checkbox-list input[type="checkbox"]:checked').forEach(cb => {
+                selected.push(cb.value);
+            });
+            wordSelections[unit] = selected;
+            wordSelectionModal.style.display = 'none';
+
+            if (currentGameId) {
+                showGame(currentGameId);
+            }
+        });
+
+        document.getElementById('select-all-words-btn').addEventListener('click', () => {
+             document.querySelectorAll('#word-checkbox-list input[type="checkbox"]').forEach(cb => cb.checked = true);
+        });
+
+         document.getElementById('deselect-all-words-btn').addEventListener('click', () => {
+             document.querySelectorAll('#word-checkbox-list input[type="checkbox"]').forEach(cb => cb.checked = false);
+        });
+
+
+        // --- 綁定導覽列按鈕事件 ---
+        document.querySelectorAll('.btn-game').forEach(btn => {
+            btn.addEventListener('click', (e) => showGame(e.target.id));
+        });
+        
+        // --- 考卷生成邏輯 ---
+        const generateWorksheetBtn = document.getElementById('generate-worksheet-btn');
+        const worksheetModal = document.getElementById('worksheet-modal');
+        const closeWorksheetModalBtn = document.getElementById('close-worksheet-modal-btn');
+        const generateAndPrintBtn = document.getElementById('generate-and-print-btn');
+
+        if (generateWorksheetBtn) {
+            generateWorksheetBtn.addEventListener('click', () => {
+                const unit = unitSelect.value;
+                const unitName = unitSelect.options[unitSelect.selectedIndex].text;
+                const allUnitWords = gameData[unit].words;
+                const previouslySelectedWords = wordSelections[unit] || allUnitWords.map(w => w.word);
+        
+                if (previouslySelectedWords.length === 0) {
+                    gameArea.innerHTML = `<p class="text-xl text-red-500 font-bold">請先透過「選擇單字」按鈕勾選至少一個單字才能生成考卷！</p>`;
+                    return;
+                }
+        
+                document.getElementById('worksheet-unit-info').textContent = `單元: ${unitName}`;
+                const wordListDiv = document.getElementById('worksheet-word-list');
+                wordListDiv.innerHTML = '';
+        
+                const wordsToDisplay = allUnitWords.filter(w => previouslySelectedWords.includes(w.word));
+        
+                wordsToDisplay.forEach(wordObj => {
+                    const label = document.createElement('label');
+                    label.className = 'flex items-center space-x-2 p-2 rounded-md hover:bg-gray-100 cursor-pointer text-sm';
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.value = wordObj.word;
+                    checkbox.className = 'form-checkbox h-4 w-4 rounded text-blue-600';
+                    checkbox.checked = true;
+                    label.appendChild(checkbox);
+                    const span = document.createElement('span');
+                    span.textContent = `${wordObj.word} (${wordObj.chinese})`;
+                    label.appendChild(span);
+                    wordListDiv.appendChild(label);
+                });
+        
+                worksheetModal.style.display = 'block';
+            });
+        }
+
+        document.getElementById('ws-select-all-words-btn').addEventListener('click', () => {
+            document.querySelectorAll('#worksheet-word-list input[type="checkbox"]').forEach(cb => cb.checked = true);
+        });
+        document.getElementById('ws-deselect-all-words-btn').addEventListener('click', () => {
+            document.querySelectorAll('#worksheet-word-list input[type="checkbox"]').forEach(cb => cb.checked = false);
+        });
+
+        if (closeWorksheetModalBtn) {
+            closeWorksheetModalBtn.addEventListener('click', () => {
+                worksheetModal.style.display = 'none';
+            });
+        }
+
+        if (generateAndPrintBtn) {
+            generateAndPrintBtn.addEventListener('click', () => {
+                const unit = unitSelect.value;
+                const unitName = unitSelect.options[unitSelect.selectedIndex].text;
+                const allUnitWords = gameData[unit].words;
+                
+                const selectedWordStrings = [];
+                document.querySelectorAll('#worksheet-word-list input[type="checkbox"]:checked').forEach(cb => {
+                    selectedWordStrings.push(cb.value);
+                });
+
+                if (selectedWordStrings.length === 0) {
+                    worksheetModal.style.display = 'none';
+                    gameArea.innerHTML = `<p class="text-xl text-red-500 font-bold">考卷生成失敗：請至少選擇一個單字！</p>`;
+                    setTimeout(() => {
+                         if (gameArea.innerHTML.includes('考卷生成失敗')) {
+                            gameArea.innerHTML = `<p class="text-center text-md md:text-xl text-gray-400">請從上方選擇一個單元和遊戲開始！</p>`;
+                         }
+                    }, 3000);
+                    return;
+                }
+                
+                const selectedWords = allUnitWords.filter(w => selectedWordStrings.includes(w.word));
+
+                const includeEnZh = document.getElementById('ws-type-en-zh').checked;
+                const includeZhEn = document.getElementById('ws-type-zh-en').checked;
+                const includeMcq = document.getElementById('ws-type-mcq').checked;
+                const includeScramble = document.getElementById('ws-type-scramble').checked;
+
+                let enZhAnswers = [], zhEnAnswers = [], mcqAnswers = [], scrambleAnswers = [];
+                
+                let worksheetHTML = `
+                    <!DOCTYPE html>
+                    <html lang="zh-Hant">
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>Everybody Up 3 - ${unitName} 考卷</title>
+                        <style>
+                            @media print {
+                                body { -webkit-print-color-adjust: exact; }
+                                .no-print { display: none; }
+                            }
+                            @page { size: A4; margin: 2cm; }
+                            body { font-family: 'Inter', 'Microsoft JhengHei', sans-serif; font-size: 14pt; line-height: 2; width: 180mm; margin: 0 auto; }
+                            h1, h2, h3 { text-align: center; }
+                            h1 { font-size: 24pt; }
+                            h2 { font-size: 18pt; border-bottom: 2px solid #000; padding-bottom: 5px; margin-top: 2rem; text-align: left; break-after: avoid; } /* Added break-after */
+                            h3 { font-size: 16pt; margin-bottom: 1rem; }
+                            .quiz-section { margin-bottom: 2rem; break-inside: avoid; } /* Added break-inside */
+                            .question { margin-bottom: 1.5rem; }
+                            .mcq-options, .scramble-words { display: flex; flex-wrap: wrap; font-size: 12pt; }
+                            .mcq-option { margin-right: 1.5rem; }
+                            .info-table { width: 100%; border-collapse: collapse; margin-bottom: 2rem; }
+                            .info-table td { border: 1px solid #000; padding: 10px; font-size: 16pt; }
+                            #quiz-container { /* Added this whole block */
+                                column-count: 2;
+                                column-gap: 20mm;
+                                width: 100%;
+                            }
+                            .print-btn-container { text-align: center; margin-bottom: 2rem; }
+                            .print-btn { padding: 10px 20px; font-size: 16pt; cursor: pointer; background-color: #4CAF50; color: white; border: none; border-radius: 5px; }
+                            #answer-section { display: none; page-break-before: always; }
+                            .answer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: left;}
+                            .answer-list { text-align: left; }
+                        </style>
+                    </head>
+                    <body>
+                        <div class="print-btn-container no-print">
+                            <button class="print-btn" onclick="window.print()">列印考卷</button>
+                        </div>
+                        <h1>Everybody Up 3 - ${unitName} 考卷</h1>
+                        <table class="info-table"><tr><td>姓名:</td><td>日期:</td><td>分數:</td></tr></table>
+                        <div id="quiz-container"> <!-- ADDED THIS LINE -->
+                `;
+
+                let sectionCounter = 0;
+                const sectionTitles = ['一', '二', '三', '四'];
+
+                if (includeEnZh) {
+                    const shuffled = [...selectedWords].sort(() => 0.5 - Math.random());
+                    worksheetHTML += `<div class="quiz-section"><h2>${sectionTitles[sectionCounter]}、英翻中</h2>`;
+                    sectionCounter++;
+                    shuffled.forEach((word, i) => {
+                        worksheetHTML += `<div class="question">${i + 1}. ${word.word}: _________________________</div>`;
+                        enZhAnswers.push(`${i + 1}. ${word.chinese}`);
+                    });
+                    worksheetHTML += `</div>`;
+                }
+                
+                if (includeZhEn) {
+                     const shuffled = [...selectedWords].sort(() => 0.5 - Math.random());
+                    worksheetHTML += `<div class="quiz-section"><h2>${sectionTitles[sectionCounter]}、中翻英</h2>`;
+                    sectionCounter++;
+                    shuffled.forEach((word, i) => {
+                        worksheetHTML += `<div class="question">${i + 1}. ${word.chinese}: _________________________</div>`;
+                        zhEnAnswers.push(`${i + 1}. ${word.word}`);
+                    });
+                    worksheetHTML += `</div>`;
+                }
+
+                if (includeMcq) {
+                    const allMcqQuestions = gameData[unit].mcqQuestions || [];
+                    const filteredMcqQuestions = allMcqQuestions.filter(q => selectedWordStrings.includes(q.answer));
+                    const shuffled = [...filteredMcqQuestions].sort(() => 0.5 - Math.random());
+                    worksheetHTML += `<div class="quiz-section"><h2>${sectionTitles[sectionCounter]}、文意字彙選擇</h2>`;
+                    sectionCounter++;
+                    const allEnglishOptions = allUnitWords.map(w => w.word);
+                    shuffled.forEach((quizItem, i) => {
+                        const wrongOptions = allEnglishOptions.filter(w => w !== quizItem.answer).sort(() => 0.5 - Math.random()).slice(0, 3);
+                        const options = [quizItem.answer, ...wrongOptions].sort(() => 0.5 - Math.random());
+                        const sentenceWithBlank = quizItem.question.replace('____', '_________');
+                        const correctOptionNumber = options.indexOf(quizItem.answer) + 1;
+                        worksheetHTML += `<div class="question" style="line-height: 1.5;">${i + 1}. ( ) ${sentenceWithBlank}<div class="mcq-options">${options.map((opt, j) => `<div class="mcq-option">(${j + 1}) ${opt}</div>`).join('')}</div></div>`;
+                        mcqAnswers.push(`${i + 1}. (${correctOptionNumber})`);
+                    });
+                    worksheetHTML += `</div>`;
+                }
+
+                if (includeScramble) {
+                    const allScrambleSentences = gameData[unit].sentenceScramble || [];
+                    const filteredScramble = allScrambleSentences.filter(sentence => selectedWordStrings.some(word => sentence.toLowerCase().includes(word.toLowerCase())));
+                    const shuffled = [...filteredScramble].sort(() => 0.5 - Math.random());
+                    worksheetHTML += `<div class="quiz-section"><h2>${sectionTitles[sectionCounter]}、句子重組</h2>`;
+                    sectionCounter++;
+                     shuffled.forEach((sentence, i) => {
+                        const scrambled = sentence.replace(/[.?]/g, '').split(' ').sort(() => 0.5 - Math.random()).join(' / ');
+                        worksheetHTML += `<div class="question">${i + 1}. ${scrambled} <br> _________________________________________________</div>`;
+                        scrambleAnswers.push(`${i + 1}. ${sentence}`);
+                    });
+                    worksheetHTML += `</div>`;
+                }
+
+                
+                worksheetHTML += `</div>`; // <!-- ADDED THIS LINE (to close quiz-container) -->
+
+                worksheetHTML += `
+                    <div class="no-print" style="text-align: center; margin-top: 2rem;">
+                        <button class="print-btn" style="background-color:#008CBA;" onclick="document.getElementById('answer-section').style.display = 'block'; this.style.display = 'none';">顯示答案</button>
+                    </div>
+                    <div id="answer-section"><h1>${unitName} 考卷解答</h1>`;
+
+                sectionCounter = 0;
+                if(enZhAnswers.length > 0) {
+                    worksheetHTML += `<h3>${sectionTitles[sectionCounter]}、英翻中</h3><div class="answer-grid">${enZhAnswers.map(ans => `<div>${ans}</div>`).join('')}</div>`;
+                    sectionCounter++;
+                }
+                if(zhEnAnswers.length > 0) {
+                    worksheetHTML += `<h3>${sectionTitles[sectionCounter]}、中翻英</h3><div class="answer-grid">${zhEnAnswers.map(ans => `<div>${ans}</div>`).join('')}</div>`;
+                    sectionCounter++;
+                }
+                 if(mcqAnswers.length > 0) {
+                    worksheetHTML += `<h3>${sectionTitles[sectionCounter]}、文意字彙選擇</h3><div class="answer-grid">${mcqAnswers.map(ans => `<div>${ans}</div>`).join('')}</div>`;
+                    sectionCounter++;
+                }
+                if(scrambleAnswers.length > 0) {
+                    worksheetHTML += `<h3>${sectionTitles[sectionCounter]}、句子重組</h3><div class="answer-list">${scrambleAnswers.map(ans => `<div>${ans}</div>`).join('')}</div>`;
+                    sectionCounter++;
+                }
+
+                worksheetHTML += `</div></body></html>`;
+                
+                const worksheetWindow = window.open('', '_blank');
+                worksheetWindow.document.write(worksheetHTML);
+                worksheetWindow.document.close();
+                
+                worksheetModal.style.display = 'none';
+            });
+        }
+        
+        // 頁面載入時更新寶可夢球數量
+        updatePokeballs();
+    </script>
+</body>
+</html>
